@@ -10,7 +10,7 @@ export function NotFoundPage() {
       <p className="font-mono text-xs uppercase tracking-[0.08em] text-accent">404</p>
       <h1
         id="not-found-heading"
-        className="mt-3 font-serif text-[clamp(2.5rem,5vw,4rem)] leading-none tracking-[-0.02em] text-fg"
+        className="mt-3 font-display text-[clamp(2.5rem,5vw,4rem)] font-bold leading-none tracking-[-0.04em] text-fg"
       >
         Page not found
       </h1>

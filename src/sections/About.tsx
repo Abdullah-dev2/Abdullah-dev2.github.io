@@ -11,7 +11,7 @@ import type { GlossaryKey } from '../data/glossary';
 import { PROFILE } from '../data/profile';
 import { TextWithTerms } from '../components/TextWithTerms';
 
-const sectionLabel = 'font-mono text-xs uppercase tracking-[0.08em] text-fg-3';
+const sectionLabel = 'text-[13px] font-medium uppercase tracking-[0.14em] text-fg-2';
 
 export interface AboutProps {
   usedTerms: Set<GlossaryKey>;
@@ -28,10 +28,10 @@ export function About({ usedTerms }: AboutProps) {
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4" data-reveal>
           <div>
-            <p className={sectionLabel}>Background</p>
+            <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">Background</p>
             <h2
               id="about-heading"
-              className="mt-2 font-serif text-[clamp(2rem,3.4vw,3rem)] leading-none tracking-[-0.02em] text-fg"
+              className="mt-2 font-display text-[clamp(2.25rem,4.6vw,4rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg"
             >
               Experience, education and credentials
             </h2>
@@ -186,25 +186,23 @@ export function About({ usedTerms }: AboutProps) {
         {/* Skills */}
         <div className="mt-6 border-t border-[var(--line)] pt-5 sm:mt-8 sm:pt-7" data-reveal>
           <h3 className={sectionLabel}>Skills</h3>
-          <div className="mt-3 grid gap-3 sm:mt-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <dl className="mt-3 grid gap-x-10 gap-y-4 sm:mt-4 sm:grid-cols-2 lg:grid-cols-3">
             {SKILL_GROUPS.map((group) => (
               <div key={group.category}>
-                <h4 className="font-mono text-xs uppercase tracking-[0.06em] text-fg-2">
-                  {group.category}
-                </h4>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {group.items.map((skill) => (
-                    <li
-                      key={skill}
-                      className="rounded-md border border-[var(--line)] bg-raise px-2 py-0.5 text-xs text-fg"
-                    >
+                <dt className="text-sm font-semibold text-fg">{group.category}</dt>
+                <dd className="mt-1 text-sm leading-relaxed text-fg-2">
+                  {group.items.map((skill, i) => (
+                    <span key={skill}>
+                      {i > 0 ? (
+                        <span aria-hidden="true" className="mx-2 inline-block h-1 w-1 rounded-full bg-fg-3 align-middle" />
+                      ) : null}
                       <TextWithTerms text={skill} used={usedTerms} />
-                    </li>
+                    </span>
                   ))}
-                </ul>
+                </dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </div>
     </section>

@@ -6,8 +6,6 @@ import { CASE_STUDIES, AI_PLATFORM_CARD, COUNCIL_NUMBERS } from '../src/data/cas
 import { PIPELINE_LAYERS } from '../src/data/layers';
 import { EXPERIENCE, EDUCATION, RECOGNITION, CERTIFICATIONS, SKILL_GROUPS } from '../src/data/about';
 import { GLOSSARY } from '../src/data/glossary';
-import { CATALOG_ITEMS } from '../src/data/labs/catalog';
-import { SEAZERA_STEPS } from '../src/data/labs/seazera';
 import { buildNetwork, mulberry32 } from '../src/lib/scenes';
 import { pickParticleCount } from '../src/lib/latentField';
 
@@ -78,7 +76,7 @@ describe('v2 data model and fact ledger (T1.1)', () => {
     expect(COUNCIL_NUMBERS.pdfCostAfter).toBe(0.5);
   });
 
-  it('keeps layers, about, skills, glossary and labs complete', () => {
+  it('keeps layers, about, skills and glossary complete', () => {
     expect(PIPELINE_LAYERS.map((l) => l.name)).toEqual(['Data', 'Embeddings', 'Models', 'Evaluation', 'Production']);
     expect(EXPERIENCE.map((e) => e.org)).toEqual(['Adwat', 'iSchool', 'Hash Plus']);
     expect(EDUCATION.school).toBe('Kafr El-Sheikh University');
@@ -86,9 +84,6 @@ describe('v2 data model and fact ledger (T1.1)', () => {
     expect(RECOGNITION.length).toBe(4);
     expect(CERTIFICATIONS.length).toBe(5);
     expect(Object.keys(GLOSSARY).length).toBe(13);
-    expect(CATALOG_ITEMS.filter((i) => i.lang === 'en')).toHaveLength(8);
-    expect(CATALOG_ITEMS.filter((i) => i.lang === 'ar')).toHaveLength(8);
-    expect(SEAZERA_STEPS).toHaveLength(3);
   });
 });
 

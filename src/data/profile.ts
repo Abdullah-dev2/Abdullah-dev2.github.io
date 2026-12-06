@@ -9,6 +9,8 @@ export interface Profile {
   employer: string;
   location: string;
   availability: string;
+  /** The same, short enough for a badge. */
+  availabilityShort: string;
   heroRole: string;
   heroValue: string;
   heroProof: string;
@@ -39,6 +41,7 @@ export const PROFILE: Profile = {
   employer: 'Adwat',
   location: 'Cairo, Egypt',
   availability: 'Open to remote, hybrid, or on-site roles worldwide — relocation welcome.',
+  availabilityShort: 'Open to roles worldwide · relocation welcome',
   heroRole: 'AI engineer at Adwat, building AI for Arabic and English products.',
   heroValue:
     'I ship search, recommendation and LLM systems to production, and measure them before they ship.',

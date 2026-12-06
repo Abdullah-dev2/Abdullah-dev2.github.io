@@ -99,3 +99,43 @@ export function useScrolledPast(offset: number) {
   }, [offset]);
   return past;
 }
+
+/** True once the element with `id` has scrolled up under the top bar. */
+export function useScrolledPastElement(id: string, enabled = true) {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const el = document.getElementById(id);
+      setPast(el ? el.getBoundingClientRect().bottom < 96 : false);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [id, enabled]);
+  return past;
+}
+
+/** Tracks a media query; false during SSR and the first client render. */
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const update = () => setMatches(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, [query]);
+  return matches;
+}

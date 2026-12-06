@@ -36,7 +36,7 @@ test.describe('WCAG 2.2 AA accessibility and keyboard navigation', () => {
     });
   }
 
-  test('keyboard-only path reaches skip link, View résumé, Email me, a layer button, a Lab tab, and a case-study link', async ({
+  test('keyboard-only path reaches skip link, View résumé, Email me, a layer button, and a case-study link', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'Full keyboard path runs on desktop');
@@ -98,21 +98,6 @@ test.describe('WCAG 2.2 AA accessibility and keyboard navigation', () => {
         80
       )
     ).toBe(true);
-
-    // 6. Tab to a Lab tab and switch via ArrowRight
-    expect(
-      await tabUntil(
-        async () =>
-          page.evaluate(() => document.activeElement?.getAttribute('role') === 'tab'),
-        80
-      )
-    ).toBe(true);
-
-    await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('tab', { name: 'LLM Council cost' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
 
     expect(errors).toEqual([]);
   });

@@ -25,7 +25,7 @@ export function ResultsTable({ results, usedTerms }: ResultsTableProps) {
           {results.map((metric) => (
             <tr key={metric.label} className="border-b border-[var(--line)] last:border-b-0">
               <th scope="row" className="whitespace-nowrap px-4 py-3.5 font-normal">
-                <span className="tabular block font-serif text-2xl leading-none text-fg">
+                <span className="tabular block font-display text-2xl font-semibold leading-none tracking-[-0.02em] text-fg">
                   {metric.display}
                 </span>
                 <span className="mt-1 block text-xs text-fg-2">

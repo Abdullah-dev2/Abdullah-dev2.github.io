@@ -3,7 +3,7 @@ import { AI_PLATFORM_CARD, CASE_STUDIES } from '../data/caseStudies';
 import type { GlossaryKey } from '../data/glossary';
 import type { LayerId } from '../data/types';
 import { LayerFilter, type FilterValue } from '../components/LayerFilter';
-import { PlatformWorkCard, WorkCard } from '../components/WorkCard';
+import { FeaturedWork, MoreWork, PlatformWork } from '../components/WorkCard';
 
 export interface WorkProps {
   activeLayer: FilterValue;
@@ -37,25 +37,25 @@ export function Work({ activeLayer, onChangeLayer, focusRequestCount, usedTerms 
   const matches = (layers: LayerId[]) => activeLayer === 'all' || layers.includes(activeLayer);
   const totalCount = CASE_STUDIES.length + 1;
   const visibleCount =
-    CASE_STUDIES.filter((c) => matches(c.layers)).length +
-    (matches(AI_PLATFORM_CARD.layers) ? 1 : 0);
+    CASE_STUDIES.filter((c) => matches(c.layers)).length + (matches(AI_PLATFORM_CARD.layers) ? 1 : 0);
+  const moreVisible = matches(AI_PLATFORM_CARD.layers) || rest.some((c) => matches(c.layers));
 
   return (
     <section id="work" aria-labelledby="work-heading" className="py-16 lg:py-24">
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <div data-reveal>
-          <p className="font-mono text-xs uppercase tracking-[0.08em] text-fg-3">Selected work</p>
+          <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">Selected work</p>
           <h2
             id="work-heading"
             ref={headingRef}
             tabIndex={-1}
-            className="mt-3 font-serif text-[clamp(2rem,3.4vw,3rem)] leading-none tracking-[-0.02em] text-fg outline-none"
+            className="mt-3 font-display text-[clamp(2.25rem,4.6vw,4rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg outline-none"
           >
             Production systems and research
           </h2>
-          <p className="mt-3 max-w-[60ch] text-base text-fg-2">
-            Every system below starts with what it changed, then walks through architecture,
-            evaluation and measured results.
+          <p className="mt-3 max-w-[60ch] text-base text-fg-2 sm:text-lg">
+            Each one starts with what it changed, then walks through architecture, evaluation and measured
+            results.
           </p>
         </div>
 
@@ -66,29 +66,26 @@ export function Work({ activeLayer, onChangeLayer, focusRequestCount, usedTerms 
           totalCount={totalCount}
         />
 
-        <div className="mt-4 grid gap-3 sm:mt-6 sm:gap-4 md:grid-cols-2">
-          {featured.map((study) => (
-            <WorkCard
+        <div className="mt-6 border-b border-[var(--line)] sm:mt-8">
+          {featured.map((study, i) => (
+            <FeaturedWork
               key={study.slug}
               study={study}
+              index={i}
               hidden={!matches(study.layers)}
               usedTerms={usedTerms}
             />
           ))}
+        </div>
 
-          <PlatformWorkCard
-            card={AI_PLATFORM_CARD}
-            hidden={!matches(AI_PLATFORM_CARD.layers)}
-          />
-
-          {rest.map((study) => (
-            <WorkCard
-              key={study.slug}
-              study={study}
-              hidden={!matches(study.layers)}
-              usedTerms={usedTerms}
-            />
-          ))}
+        <div hidden={!moreVisible} className="mt-12 sm:mt-16">
+          <h3 className="text-[13px] font-medium uppercase tracking-[0.14em] text-fg-2">More work</h3>
+          <div className="mt-3 border-b border-[var(--line)]">
+            <PlatformWork card={AI_PLATFORM_CARD} hidden={!matches(AI_PLATFORM_CARD.layers)} />
+            {rest.map((study) => (
+              <MoreWork key={study.slug} study={study} hidden={!matches(study.layers)} />
+            ))}
+          </div>
         </div>
       </div>
     </section>

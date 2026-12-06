@@ -10,7 +10,7 @@ const CASE_ROUTES = [
   '/work/hand-gesture-yolov5/',
 ];
 
-test.describe('Home, first screen, name-to-network stage, Proof Labs, and case studies', () => {
+test.describe('Home, first screen, name-to-network stage, and case studies', () => {
   test('renders home with zero console errors, zero Google Fonts requests, and exact h1 name', async ({
     page,
     browserName,
@@ -206,49 +206,6 @@ test.describe('Home, first screen, name-to-network stage, Proof Labs, and case s
 
     await page.keyboard.press('Escape');
     await expect(page.locator(`#${popId}`)).toBeHidden();
-    expect(errors).toEqual([]);
-  });
-
-  test('runs Proof Labs A (keyword vs meaning), B (council cost), and C (SeaZera stepper)', async ({
-    page,
-  }) => {
-    const errors: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text());
-    });
-
-    await page.goto('/');
-    await page.locator('#labs').scrollIntoViewIfNeeded();
-
-    // Lab A: Arabic query سيروم in Keyword mode shows 0 results for English titles
-    await page.locator('#labs button', { hasText: 'سيروم' }).click();
-    await expect(page.getByTestId('lab-a-keyword-results')).toContainText('0 results');
-
-    // Switch to Meaning mode: both Arabic and English serum items, illustration caption, NO similarity scores
-    await page.locator('#labs button', { hasText: 'Meaning (illustration)' }).click();
-    const meaningPanel = page.getByTestId('lab-a-meaning-results');
-    await expect(meaningPanel).toContainText('Vitamin C Brightening Face Serum');
-    await expect(meaningPanel).toContainText('سيروم فيتامين سي');
-    await expect(meaningPanel).toContainText('Here the groups are hand-labelled');
-    await expect(meaningPanel).not.toContainText(/0\.\d{2}/);
-
-    // Lab B: LLM Council cost
-    await page.getByRole('tab', { name: 'LLM Council cost' }).click();
-    await expect(page.getByTestId('calc-before')).toHaveText('$83.00');
-    await expect(page.getByTestId('calc-after')).toHaveText('$50.00');
-    await expect(page.getByTestId('council-range-band')).toBeVisible();
-    await expect(page.locator('#labs')).toContainText('3.6–4.1×');
-    await expect(page.locator('#labs')).not.toContainText(/47-persona cost/i);
-
-    // Lab C: SeaZera stepper
-    await page.getByRole('tab', { name: 'SeaZera vision' }).click();
-    await expect(page.locator('#labs')).toContainText('93.6% mAP@0.5');
-    await expect(page.locator('#labs img')).toHaveCount(0);
-    const step2 = page.locator('#labs button', { hasText: 'Name the disease' });
-    await step2.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('#labs')).toContainText('84% test accuracy');
-
     expect(errors).toEqual([]);
   });
 

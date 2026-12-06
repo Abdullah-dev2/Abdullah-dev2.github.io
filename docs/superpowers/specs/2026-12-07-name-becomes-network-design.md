@@ -18,8 +18,8 @@ bar, a dock, a HUD, labels, a panel and a serif face that read as "a book".
    frame: a cloud condenses into huge letters (Bricolage Grotesque 800),
    sampled from the real font at the same pixels as the DOM `h1`. The DOM text
    stays in the page but transparent (search, screen readers, copy, and the
-   measurements the particles use); it shows only without JS, with WebGL off,
-   if the engine fails, or if the particles take longer than 4 s. The pointer
+   measurements the particles use); it shows only without JS, if the engine
+   fails, or if the particles take longer than 4 s. The pointer
    scatters the letters; they spring back. (Owner feedback: text first, then
    particles, felt wrong.)
 2. **Recruiters get everything without scrolling:** availability, role, value
@@ -46,9 +46,12 @@ bar, a dock, a HUD, labels, a panel and a serif face that read as "a book".
 - Goal: hook in under 3 seconds; recruiter facts with zero interaction.
 - Goal: one memorable trick (the name is particles) instead of many widgets.
 - Anti-goal: a long scroll journey; more than about one extra screen.
+- Goal (owner): the particles always show, on every machine that runs JS.
 - Below the hero (review pass): Work shows four featured systems as wide
   rows with two headline results each, and the rest as a short list; About
-  shows skills as plain lines; section eyebrows match the hero's.
+  shows skills as plain lines; section eyebrows match the hero's. The Proof
+  Labs section is gone (owner request); the page is hero, Work, About,
+  Contact.
 - Anti-goal: invented numbers. Every figure still comes from `src/data/*`.
   The particle count in the hint is read from the engine at run time.
 
@@ -69,8 +72,13 @@ bar, a dock, a HUD, labels, a panel and a serif face that read as "a book".
   the SVG network.
 - Reduced motion: no scrubbed morph (snaps name ↔ network at the midpoint),
   no scatter, no CSS animation inside `#top`.
-- WebGL off: the DOM name shows (`data-name="dom"`); the network stage shows
-  the SVG network.
+- Renderers (`fieldRenderer.ts`): WebGL point sprites by default, software
+  WebGL accepted. Without WebGL the same shader maths runs on the CPU into a
+  small float buffer (about 0.55 buffer px per CSS px on desktop, additive,
+  one `putImageData` per frame) that the browser scales up: same name, same
+  network, 60 fps and no long tasks in a headless check.
+- Engine failure (or no JS): the DOM name shows (`data-name="dom"`); the
+  network stage shows the SVG network.
 - Phones: small names get fuller, brighter points so the letters read as
   shapes, not static.
 

@@ -270,8 +270,7 @@
 
   header[role="banner"],
   [data-print-hide="true"],
-  canvas,
-  #labs {
+  canvas {
     display: none !important;
   }
 
@@ -369,8 +368,8 @@
 /*
  * With JS the particles draw the name from the first frame. The real text
  * stays in the page (search, screen readers, copy and paste, the particles'
- * own measurements) and only shows when nothing can draw it: WebGL off, the
- * engine failed, or it is too slow to arrive.
+ * own measurements) and only shows when nothing can draw it: the engine
+ * failed or is too slow to arrive (without WebGL it draws with Canvas 2D).
  */
 .js .hero-name-line {
   opacity: 0;

@@ -8,7 +8,6 @@ const ASSETS = join(DIST, 'assets');
 const LIMITS_KB = {
   initialJs: 110,
   engineJs: 20,
-  labsJs: 20,
   css: 12,
 };
 
@@ -30,7 +29,6 @@ const files = readdirSync(ASSETS);
 
 let initialJsBytes = 0;
 let engineJsBytes = 0;
-let labsJsBytes = 0;
 let cssBytes = 0;
 
 for (const file of files) {
@@ -44,8 +42,6 @@ for (const file of files) {
   const size = gzBytes(full);
   if (/latentField/i.test(file)) {
     engineJsBytes += size;
-  } else if (/KeywordVsMeaning|CouncilCost|SeazeraStepper/i.test(file)) {
-    labsJsBytes += size;
   } else if (initialRefs.has(file) || /^(index|entry-client|react-vendor)-/.test(file)) {
     initialJsBytes += size;
   }
@@ -53,8 +49,7 @@ for (const file of files) {
 
 const rows = [
   { name: 'Initial JS (entry + vendor)', actual: kb(initialJsBytes), limit: LIMITS_KB.initialJs },
-  { name: 'WebGL engine chunk', actual: kb(engineJsBytes), limit: LIMITS_KB.engineJs },
-  { name: 'Proof Labs total', actual: kb(labsJsBytes), limit: LIMITS_KB.labsJs },
+  { name: 'Particle engine chunk', actual: kb(engineJsBytes), limit: LIMITS_KB.engineJs },
   { name: 'CSS total', actual: kb(cssBytes), limit: LIMITS_KB.css },
 ];
 

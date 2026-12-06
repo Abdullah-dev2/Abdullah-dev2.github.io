@@ -1,5 +1,6 @@
 /**
- * Explorable hero network: one WebGL 1 particle system, many scenes.
+ * Explorable hero network: one particle system, many scenes. WebGL draws it;
+ * without WebGL, Canvas 2D draws the same points (see fieldRenderer.ts).
  *
  * Points condense out of noise into a five-layer network whose layers are a
  * real build pipeline (data → embeddings → models → evaluation → production).
@@ -22,6 +23,7 @@
  *   the name into the network as the page scrolls
  */
 
+import { createRenderer, MAX_LAYERS, type FrameParams } from './fieldRenderer';
 import {
   buildBars,
   buildClusters,
@@ -31,7 +33,6 @@ import {
   buildTokens,
   flowPoint,
   flowWrapped,
-  HALO_ID,
   LAYER_GAP,
   makePermutation,
   mulberry32,
@@ -121,7 +122,6 @@ export const SCENE_COUNT = 6;
 
 const FOV = (32 * Math.PI) / 180;
 const CAM_Z = 4.2;
-const MAX_LAYERS = 6;
 const GOVERNOR_WINDOW = 90;
 const GOVERNOR_LIMIT_MS = 22;
 const TRANSITION_S = 1.9;
@@ -138,84 +138,6 @@ export function pickParticleCount(): number {
   return n;
 }
 
-const VERT = `
-attribute vec4 aDyn;
-attribute vec3 aMix;
-attribute vec4 aColA;
-attribute vec4 aColB;
-attribute vec3 aMeta;
-uniform mat3 uRot;
-uniform float uScale;
-uniform float uCamZ;
-uniform float uF;
-uniform float uAspect;
-uniform vec2 uOffset;
-uniform float uPointPx;
-uniform float uFade;
-uniform float uWave;
-uniform float uGain;
-uniform float uPing;
-uniform float uFocus[${MAX_LAYERS}];
-uniform float uAnyFocus;
-uniform float uNetA;
-uniform float uNetB;
-uniform vec4 uNameCol;
-uniform float uNameSize;
-uniform float uNameAlpha;
-varying vec3 vColor;
-varying float vAlpha;
-void main() {
-  vec3 p = uRot * (aDyn.xyz * uScale);
-  float zc = max(uCamZ - p.z, 0.1);
-  vec2 xy = vec2(p.x * uF / uAspect, p.y * uF) + uOffset * zc;
-  gl_Position = vec4(xy, 0.0, zc);
-  float persp = uCamZ / zc;
-  float heat = aDyn.w;
-  float formed = aMix.x;
-  float t = aMix.y;
-  float named = aMix.z;
-  vec4 col = mix(mix(aColA, aColB, t), uNameCol, named);
-  float net = mix(uNetA, uNetB, t) * (1.0 - named);
-
-  // aMeta.x: layer id (nodes 0..5), 10 + source layer (edges), ${HALO_ID} (halo)
-  // aMeta.y: 1 for nodes; aMeta.z: position along the network (for the pulse)
-  int id = int(aMeta.x + 0.5);
-  bool isHalo = id >= ${HALO_ID};
-  float focus = 0.0;
-  for (int i = 0; i < ${MAX_LAYERS}; i++) {
-    if (id < 10 && i == id) focus = uFocus[i];
-    if (id >= 10 && id < ${HALO_ID} && (i == id - 10 || i == id - 9)) focus = max(focus, uFocus[i] * 0.8);
-  }
-  focus *= net;
-  float pulse = isHalo ? 0.0 : exp(-pow((aMeta.z - uWave) * 2.4, 2.0)) * formed * net * uGain;
-  float ping = (id == 0 ? uPing : (id == 10 ? uPing * 0.45 : 0.0)) * net;
-  float node = aMeta.y * net;
-  float dim = 1.0 - uAnyFocus * net * 0.6 * (1.0 - focus);
-
-  gl_PointSize = uPointPx * persp * col.w * mix(1.0, uNameSize, named) * (1.0 + heat * 0.8 + focus * 0.32 + ping * 0.5 + pulse * (0.5 + node * 0.5));
-  vec3 base = mix(vec3(0.4, 0.39, 0.37), col.rgb, formed) * (0.86 + focus * 0.46 + ping * 0.7);
-  vec3 lit = mix(base, vec3(1.0, 0.55, 0.28), min(1.0, pulse * 0.85));
-  vec3 hot = mix(vec3(1.0, 0.38, 0.12), vec3(1.0, 0.88, 0.7), heat * heat);
-  vColor = mix(lit, hot, smoothstep(0.1, 0.85, heat));
-  float depthFade = clamp(1.25 - (zc - uCamZ) * 0.35, 0.2, 1.0);
-  float a = mix(0.27, 0.45 - node * 0.08, formed) * (1.0 + min(1.6, pulse) * 0.9 + ping * 0.8);
-  vAlpha = uFade * dim * depthFade * a * mix(1.0, uNameAlpha, named);
-}
-`;
-
-const FRAG = `
-precision mediump float;
-varying vec3 vColor;
-varying float vAlpha;
-void main() {
-  vec2 c = gl_PointCoord - 0.5;
-  float d = length(c);
-  float a = smoothstep(0.5, 0.05, d) * vAlpha;
-  if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor * a, a);
-}
-`;
-
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
@@ -223,19 +145,6 @@ function smoothstep(e0: number, e1: number, x: number): number {
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader {
-  const shader = gl.createShader(type);
-  if (!shader) throw new Error('shader alloc failed');
-  gl.shaderSource(shader, src);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
-    throw new Error(`shader compile failed: ${log ?? ''}`);
-  }
-  return shader;
 }
 
 /** Maps a label's data-align to the CSS translate applied after positioning. */
@@ -263,26 +172,6 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     config;
   const labels = config.labels ?? [];
   const count = config.count ?? pickParticleCount();
-
-  const gl = canvas.getContext('webgl', {
-    alpha: true,
-    antialias: false,
-    premultipliedAlpha: true,
-    powerPreference: 'low-power',
-  }) as WebGLRenderingContext | null;
-  if (!gl) throw new Error('webgl unavailable');
-
-  const program = gl.createProgram();
-  if (!program) throw new Error('program alloc failed');
-  const vs = compile(gl, gl.VERTEX_SHADER, VERT);
-  const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(`program link failed: ${gl.getProgramInfoLog(program) ?? ''}`);
-  }
-  gl.useProgram(program);
 
   const rand = mulberry32(20260512);
   const perm = makePermutation(count, mulberry32(4242));
@@ -340,70 +229,8 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const tmpA = new Float32Array(3);
   const tmpB = new Float32Array(3);
 
-  const metaBuf = gl.createBuffer();
-  const colABuf = gl.createBuffer();
-  const colBBuf = gl.createBuffer();
-  const dynBuf = gl.createBuffer();
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, metaBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, meta, gl.STATIC_DRAW);
-  const aMeta = gl.getAttribLocation(program, 'aMeta');
-  gl.enableVertexAttribArray(aMeta);
-  gl.vertexAttribPointer(aMeta, 3, gl.FLOAT, false, 12, 0);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, colABuf);
-  gl.bufferData(gl.ARRAY_BUFFER, netShape.col, gl.DYNAMIC_DRAW);
-  const aColA = gl.getAttribLocation(program, 'aColA');
-  gl.enableVertexAttribArray(aColA);
-  gl.vertexAttribPointer(aColA, 4, gl.FLOAT, false, 16, 0);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, colBBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, netShape.col, gl.DYNAMIC_DRAW);
-  const aColB = gl.getAttribLocation(program, 'aColB');
-  gl.enableVertexAttribArray(aColB);
-  gl.vertexAttribPointer(aColB, 4, gl.FLOAT, false, 16, 0);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, dynData, gl.DYNAMIC_DRAW);
-  const aDyn = gl.getAttribLocation(program, 'aDyn');
-  const aMix = gl.getAttribLocation(program, 'aMix');
-  gl.enableVertexAttribArray(aDyn);
-  gl.vertexAttribPointer(aDyn, 4, gl.FLOAT, false, 28, 0);
-  gl.enableVertexAttribArray(aMix);
-  gl.vertexAttribPointer(aMix, 3, gl.FLOAT, false, 28, 16);
-
-  const u = {
-    rot: gl.getUniformLocation(program, 'uRot'),
-    scale: gl.getUniformLocation(program, 'uScale'),
-    camZ: gl.getUniformLocation(program, 'uCamZ'),
-    f: gl.getUniformLocation(program, 'uF'),
-    aspect: gl.getUniformLocation(program, 'uAspect'),
-    offset: gl.getUniformLocation(program, 'uOffset'),
-    pointPx: gl.getUniformLocation(program, 'uPointPx'),
-    fade: gl.getUniformLocation(program, 'uFade'),
-    wave: gl.getUniformLocation(program, 'uWave'),
-    gain: gl.getUniformLocation(program, 'uGain'),
-    ping: gl.getUniformLocation(program, 'uPing'),
-    focus: gl.getUniformLocation(program, 'uFocus'),
-    anyFocus: gl.getUniformLocation(program, 'uAnyFocus'),
-    netA: gl.getUniformLocation(program, 'uNetA'),
-    netB: gl.getUniformLocation(program, 'uNetB'),
-    nameCol: gl.getUniformLocation(program, 'uNameCol'),
-    nameSize: gl.getUniformLocation(program, 'uNameSize'),
-    nameAlpha: gl.getUniformLocation(program, 'uNameAlpha'),
-  };
-
-  gl.disable(gl.DEPTH_TEST);
-  gl.enable(gl.BLEND);
-  // Additive: dense cores bloom, sparse filaments stay delicate.
-  gl.blendFunc(gl.ONE, gl.ONE);
-  gl.clearColor(0, 0, 0, 0);
-  gl.uniform1f(u.netA, 1);
-  gl.uniform1f(u.netB, 1);
-  // Warm paper white, the site's foreground colour.
-  gl.uniform4f(u.nameCol, 0.93, 0.9, 0.86, 1);
-  gl.uniform1f(u.nameSize, 1);
-  gl.uniform1f(u.nameAlpha, 1);
+  const renderer = createRenderer(canvas, meta, count);
+  renderer.setColors(netShape.col, netShape.col);
 
   const f = 1 / Math.tan(FOV / 2);
 
@@ -468,6 +295,27 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   let govHalved = false;
 
   const rot = new Float32Array(9);
+  /** Frame values for the renderer (one object, updated in place). */
+  const params: FrameParams = {
+    rot,
+    scale: 1,
+    camZ: CAM_Z,
+    f,
+    aspect: 1,
+    cx: 0,
+    cy: 0,
+    pointPx: 1,
+    fade: 0,
+    wave: -9,
+    gain: 1,
+    ping: 0,
+    focus,
+    anyFocus: 0,
+    netA: 1,
+    netB: 1,
+    nameSize: 1,
+    nameAlpha: 1,
+  };
   const aligns = labels.map((l) => alignTransform(l.el.dataset.align));
   const colScreen = new Float32Array(K * 2);
 
@@ -501,12 +349,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const uploadPair = () => {
     const A = ensureShape(sceneA);
     const B = ensureShape(sceneB);
-    gl.bindBuffer(gl.ARRAY_BUFFER, colABuf);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, A.col);
-    gl.bindBuffer(gl.ARRAY_BUFFER, colBBuf);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, B.col);
-    gl.uniform1f(u.netA, A.network ? 1 : 0);
-    gl.uniform1f(u.netB, B.network ? 1 : 0);
+    renderer.setColors(A.col, B.col);
+    params.netA = A.network ? 1 : 0;
+    params.netB = B.network ? 1 : 0;
   };
 
   /** Scale, point size and offset for the current `lay`. */
@@ -514,37 +359,29 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     scale = (lay.height * CAM_Z) / (2 * f);
     const unitPx = (lay.height / 2) * cssH;
     pointPx = Math.max(1.8, unitPx * 0.0125) * dpr;
-    gl.uniform1f(u.pointPx, pointPx);
-    gl.uniform2f(u.offset, lay.cx, lay.cy);
+    params.pointPx = pointPx;
+    params.cx = lay.cx;
+    params.cy = lay.cy;
     // Letters read best with points about 2.8% of the font size.
     if (nameFontPx > 0) {
       // Small names (phones) get fuller, brighter points so the letters read
       // as solid shapes rather than static.
       const namePx = Math.max(nameFontPx * 0.028, 3.2) * dpr;
-      gl.uniform1f(u.nameSize, Math.min(2.4, Math.max(0.6, namePx / pointPx)));
-      gl.uniform1f(u.nameAlpha, nameFontPx < 120 ? 1.35 : 1);
+      params.nameSize = Math.min(2.4, Math.max(0.6, namePx / pointPx));
+      params.nameAlpha = nameFontPx < 120 ? 1.35 : 1;
     }
   };
 
   const resize = () => {
     syncRect();
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.round(cssW * dpr);
-    const h = Math.round(cssH * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    gl.viewport(0, 0, w, h);
+    renderer.resize(cssW, cssH, dpr);
     layTarget = layout(cssW, cssH);
     lay = { ...layTarget };
     aspect = cssW / cssH;
     applyLayout();
     scaleNow = scale;
-    gl.uniform1f(u.scale, scale);
-    gl.uniform1f(u.camZ, CAM_Z);
-    gl.uniform1f(u.f, f);
-    gl.uniform1f(u.aspect, aspect);
+    params.aspect = aspect;
     if (namePos) buildName();
     if (instant()) renderFrame(performance.now(), true);
   };
@@ -1089,18 +926,13 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       label.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) ${aligns[j]}`;
     }
 
-    gl.uniformMatrix3fv(u.rot, false, rot);
-    gl.uniform1f(u.scale, scaleNow);
-    gl.uniform1f(u.fade, fade);
-    gl.uniform1f(u.wave, wave);
-    gl.uniform1f(u.gain, gain);
-    gl.uniform1f(u.ping, still ? 0 : Math.min(1, pingLevel));
-    gl.uniform1fv(u.focus, focus);
-    gl.uniform1f(u.anyFocus, anyFocus);
-    gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, dynData.subarray(0, activeCount * 7));
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, activeCount);
+    params.scale = scaleNow;
+    params.fade = fade;
+    params.wave = wave;
+    params.gain = gain;
+    params.ping = still ? 0 : Math.min(1, pingLevel);
+    params.anyFocus = anyFocus;
+    renderer.draw(params, dynData, activeCount);
   };
 
   const tick = (now: number) => {
@@ -1124,6 +956,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
   /** A click: scatter from the point, then open a column or move on. */
   const tapAt = (x: number, y: number, target: Element | null) => {
+    prebuild?.();
     if (!instant()) {
       const m = pointerToModel(x, y);
       if (m) pendingBurst = [m[0], m[1], 0.16];
@@ -1249,14 +1082,24 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   document.addEventListener('visibilitychange', onVisibility);
   canvas.addEventListener('webglcontextlost', onLost);
 
-  // Build the other scenes one at a time once the fonts the words use are in,
-  // so the intro's first frames stay smooth and the first click never stalls.
+  // The other scenes are built one per idle slot once the visitor starts
+  // moving towards the network (scroll or tap), or after a while: the intro
+  // and the page's start-up stay free of long tasks, and by the time a layer
+  // opens its scene is usually ready (it is built on demand otherwise).
   const timers: number[] = [];
+  const idleWin = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  const whenIdle = (cb: () => void) => {
+    if (typeof idleWin.requestIdleCallback === 'function') idleWin.requestIdleCallback(cb, { timeout: 1500 });
+    else timers.push(window.setTimeout(cb, 60));
+  };
   const buildLater = (k: number) => {
     if (destroyed || k >= SCENE_COUNT) return;
     ensureShape(k);
-    timers.push(window.setTimeout(() => buildLater(k + 1), 120));
+    timers.push(window.setTimeout(() => whenIdle(() => buildLater(k + 1)), 120));
   };
+  let prebuild: (() => void) | null = null;
   const fontSet = typeof document !== 'undefined' ? document.fonts : undefined;
   const fontsReady = fontSet
     ? Promise.all([
@@ -1264,10 +1107,16 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
         fontSet.load('500 150px "Noto Sans Arabic"', 'سيروم').catch(() => []),
       ]).then(() => fontSet.ready)
     : Promise.resolve();
-  void fontsReady.then(() => {
-    if (destroyed) return;
-    timers.push(window.setTimeout(() => buildLater(1), reducedMotion ? 0 : 1200));
-  });
+  let prebuildStarted = false;
+  prebuild = () => {
+    if (prebuildStarted || destroyed) return;
+    prebuildStarted = true;
+    void fontsReady.then(() => {
+      if (!destroyed) whenIdle(() => buildLater(1));
+    });
+  };
+  if (reducedMotion) prebuild();
+  else timers.push(window.setTimeout(() => prebuild?.(), 8000));
 
   setRotation();
   resize();
@@ -1279,7 +1128,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       fontSet && lines
         ? Promise.all(lines.map((line) => fontSet.load(line.font, line.text).catch(() => [])))
         : Promise.resolve([]);
-    void loads.then(() => {
+    // A task of its own, so the engine's start-up and the name's sampling
+    // never add up to one long task.
+    void loads.then(() => new Promise<void>((done) => window.setTimeout(done, 0))).then(() => {
       if (destroyed) return;
       const built = buildName();
       if (!built) {
@@ -1349,6 +1200,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     setMorph(value: number) {
       const next = Math.min(1, Math.max(0, value));
       if (destroyed || next === morphTarget) return;
+      if (next > 0.02) prebuild?.();
       morphTarget = next;
       if (instant()) renderFrame(performance.now(), true);
       else schedule();
@@ -1370,13 +1222,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       window.removeEventListener('touchend', onTouchEnd);
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextlost', onLost);
-      gl.deleteBuffer(metaBuf);
-      gl.deleteBuffer(colABuf);
-      gl.deleteBuffer(colBBuf);
-      gl.deleteBuffer(dynBuf);
-      gl.deleteProgram(program);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
+      renderer.destroy();
     },
   };
 }

@@ -8,7 +8,6 @@ export interface TopBarProps {
 
 const NAV_ITEMS = [
   { label: 'Work', hash: '#work' },
-  { label: 'Labs', hash: '#labs' },
   { label: 'About', hash: '#about' },
   { label: 'Contact', hash: '#contact' },
 ];

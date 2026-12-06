@@ -26,7 +26,7 @@ const EDGES = COLUMNS.slice(0, -1).flatMap((col, l) =>
   )
 );
 
-/** SVG network for browsers without WebGL and for the no-JS first paint. */
+/** SVG network for the no-JS first paint and if the particle engine fails. */
 export function StaticNetwork({ activeLayer }: StaticNetworkProps) {
   return (
     <div data-testid="pipeline-svg" className="flex h-full w-full items-center justify-center">

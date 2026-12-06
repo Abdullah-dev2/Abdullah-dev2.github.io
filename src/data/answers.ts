@@ -87,7 +87,7 @@ export const ANSWERS: AnswerEntry[] = [
     answer:
       'Yes, Arabic and English end to end. I moved GoCare’s product search from TF-IDF to multilingual Gemini embeddings so Arabic and English queries find the same products, and built NEO, an evaluation suite for an Arabic LLM with an 18-slice Saudi-dialect benchmark.',
     links: [
-      { label: 'Try the keyword vs. meaning lab', href: '#labs' },
+      { label: 'GoCare search case study', href: '/work/gocare-recommender/' },
       { label: 'NEO case study', href: '/work/neo-arabic-eval/' },
     ],
     layer: 1,

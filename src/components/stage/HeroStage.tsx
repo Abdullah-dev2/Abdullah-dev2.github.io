@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUpRight, Check, Copy, Mail, MessageCircleQuestion } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { SCENE_COPY } from '../../data/explore';
 import { PIPELINE_LAYERS } from '../../data/layers';
 import { HEADLINE, PROFILE } from '../../data/profile';
@@ -7,7 +7,7 @@ import type { LayerId } from '../../data/types';
 import type { CopyState } from '../../lib/hooks';
 import type { NameLine } from '../../lib/latentField';
 import { prefersReducedMotion } from '../../lib/motion';
-import { canUseWebGL } from '../../lib/webgl';
+import { canDrawParticles } from '../../lib/webgl';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { FieldCanvas, type FieldHandle } from './FieldCanvas';
 import { LayerList } from './LayerList';
@@ -33,6 +33,8 @@ const MORPH_SPAN = 0.45;
 const NET_PROGRESS = 0.8;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** 7000 → "7,000" without Intl (its first use costs a long task on slow phones). */
+const withCommas = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /**
  * The first screen. The visitor's first look is the name, set huge; a moment
@@ -42,7 +44,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * name, role, résumé, email and four proof numbers without scrolling at all.
  */
 export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: HeroStageProps) {
-  const [webgl, setWebgl] = useState<'pending' | 'on' | 'off'>('pending');
+  /** Whether the particle engine runs: off only without JS or if it fails. */
+  const [engine, setEngine] = useState<'pending' | 'on' | 'off'>('pending');
   const [particles, setParticles] = useState(false);
   /** Who draws the name: the particles (from the first frame) or the DOM text. */
   const [nameBy, setNameBy] = useState<'pending' | 'particles' | 'dom'>('pending');
@@ -67,8 +70,8 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
   const celebrated = useRef(false);
 
   useEffect(() => {
-    const ok = canUseWebGL();
-    setWebgl(ok ? 'on' : 'off');
+    const ok = canDrawParticles();
+    setEngine(ok ? 'on' : 'off');
     if (!ok) {
       setNameBy('dom');
       return;
@@ -186,7 +189,7 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
     particlesRef.current = false;
     setParticles(false);
     setNameBy('dom');
-    setWebgl('off');
+    setEngine('off');
   }, []);
 
   const openLayer = useCallback(
@@ -269,12 +272,51 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
     if (stageRef.current !== 'net') scrollToProgress(NET_PROGRESS);
   };
 
-  const onListHover = (layer: number) => {
+  const onListHover = useCallback((layer: number) => {
     setHovered(layer);
     fieldRef.current?.setFocus(layer);
-  };
+  }, []);
 
-  const fallback = <StaticNetwork activeLayer={scene > 0 ? scene - 1 : hovered} />;
+  // The network's intro and layer list are invisible at load: their own
+  // Suspense boundary lets React hydrate them after the first screen. The
+  // element is memoised so hero re-renders do not force that early.
+  const netIntro = useMemo(
+    () => (
+      <Suspense fallback={null}>
+        <div className="row-start-1 lg:col-span-5 lg:row-start-2">
+          <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">What I build</p>
+          <h2 className="mt-2 font-display text-[clamp(2.2rem,min(4.6vw,8svh),4.25rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg">
+            Data in.
+            <br />
+            Measured answers out.
+          </h2>
+          <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-fg-2 sm:text-base">
+            Every system I ship runs through the same five layers. Pick one, or click the network to step through
+            them.
+          </p>
+        </div>
+        <div className="row-start-3 lg:col-span-5 lg:row-start-3 lg:mt-7">
+          <LayerList visited={visited} hovered={hovered} buttonRefs={listRefs} onOpen={openLayer} onHover={onListHover} />
+        </div>
+      </Suspense>
+    ),
+    [visited, hovered, openLayer, onListHover],
+  );
+
+  // The SVG network sits in its own Suspense boundary so it hydrates last
+  // (most visitors never see it). The element is memoised: a new element on
+  // every hero re-render would force that boundary to hydrate at once.
+  const fallbackLayer = scene > 0 ? scene - 1 : hovered;
+  const fallback = useMemo(
+    () => (
+      <Suspense fallback={null}>
+        <div className="w-full max-w-[640px]">
+          <StaticNetwork activeLayer={fallbackLayer} />
+        </div>
+      </Suspense>
+    ),
+    [fallbackLayer],
+  );
   const proof = HEADLINE;
 
   return (
@@ -295,7 +337,7 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
             aria-hidden="true"
             className="net-glow pointer-events-none absolute inset-0 bg-[radial-gradient(55%_60%_at_70%_50%,rgba(255,106,43,0.07),transparent_70%)]"
           />
-          {webgl === 'on' ? (
+          {engine === 'on' ? (
             <ErrorBoundary fallback={null} onError={onFallback}>
               <FieldCanvas
                 handleRef={fieldRef}
@@ -399,7 +441,7 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
                   particles && count > 0 ? 'opacity-100' : 'opacity-0',
                 ].join(' ')}
               >
-                <span className="text-accent">✦</span> This name is drawn with {count.toLocaleString('en-US')}{' '}
+                <span className="text-accent">✦</span> This name is drawn with {withCommas(count)}{' '}
                 particles. <span className="hidden sm:inline">Move your cursor through it, or click it.</span>
                 <span className="sm:hidden">Drag across it, or tap it.</span>
               </p>
@@ -447,29 +489,7 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
         <div className="net-layer" onFocus={onNetFocus}>
           <div className="mx-auto grid h-full max-w-[1240px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] px-5 pb-5 pt-5 sm:px-8 sm:pb-7 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:gap-x-8 lg:py-8">
             {scene === 0 ? (
-              <>
-                <div className="row-start-1 lg:col-span-5 lg:row-start-2">
-                  <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">What I build</p>
-                  <h2 className="mt-2 font-display text-[clamp(2.2rem,min(4.6vw,8svh),4.25rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg">
-                    Data in.
-                    <br />
-                    Measured answers out.
-                  </h2>
-                  <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-fg-2 sm:text-base">
-                    Every system I ship runs through the same five layers. Pick one, or click the network to step
-                    through them.
-                  </p>
-                </div>
-                <div className="row-start-3 lg:col-span-5 lg:row-start-3 lg:mt-7">
-                  <LayerList
-                    visited={visited}
-                    hovered={hovered}
-                    buttonRefs={listRefs}
-                    onOpen={openLayer}
-                    onHover={onListHover}
-                  />
-                </div>
-              </>
+              netIntro
             ) : (
               <div
                 ref={panelRef}
@@ -479,14 +499,14 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
               </div>
             )}
 
-            {/* WebGL off (or JS off): the same network, drawn in SVG. */}
+            {/* No JS (or the engine failed): the same network, drawn in SVG. */}
             <div
               className={[
                 'row-start-2 flex items-center justify-center py-4 lg:col-span-7 lg:col-start-6 lg:row-span-4 lg:row-start-1',
-                webgl === 'on' ? 'hidden' : webgl === 'pending' ? 'nojs-only' : '',
+                engine === 'on' ? 'hidden' : engine === 'pending' ? 'nojs-only' : '',
               ].join(' ')}
             >
-              <div className="w-full max-w-[640px]">{fallback}</div>
+              {fallback}
             </div>
           </div>
         </div>

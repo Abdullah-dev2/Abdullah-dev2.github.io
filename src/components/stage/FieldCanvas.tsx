@@ -101,7 +101,8 @@ const TONES: Record<NonNullable<LabelDef['tone']>, string> = {
 
 /**
  * The particle canvas and its scene labels. The engine is lazy-loaded after
- * first paint; any failure hands over to the SVG fallback and the DOM name.
+ * first paint and draws with WebGL, or Canvas 2D where WebGL is missing; only
+ * a failure hands over to the SVG fallback and the DOM name.
  */
 export function FieldCanvas({
   handleRef,

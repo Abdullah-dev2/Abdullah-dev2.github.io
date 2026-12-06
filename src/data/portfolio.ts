@@ -148,7 +148,7 @@ export const ROLES: Role[] = [
           'Tests grew from 479 to ~2,000 at 95% coverage; signed model artifacts',
         ],
         stack: ['Python', 'FastAPI', 'gRPC', 'Redis Streams', 'MLflow', 'Docker'],
-        metric: { value: '50×', label: 'faster p50 serving' },
+        metric: { value: 'Up to 50×', label: 'faster p50 serving' },
       },
       {
         name: 'LLM Council v2',
@@ -397,7 +397,7 @@ export const CHAPTERS: Chapter[] = [
     body:
       'I co-led splitting a client’s recommendation engine into separate inference and training services: FastAPI and gRPC in Docker, an MLflow model registry and signed model artifacts.',
     stats: [
-      { value: '50×', label: 'faster p50 · 230 → 4.6 ms' },
+      { value: 'Up to 50×', label: 'faster p50 · 230 → 4.6 ms' },
       { value: '214', label: 'requests per second' },
     ],
     caption: 'fig. 06 — requests in, answers out',

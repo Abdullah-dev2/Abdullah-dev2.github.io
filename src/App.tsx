@@ -1,23 +1,27 @@
-import { useEffect, useRef } from 'react';
-import { PROFILE } from './data/portfolio';
-import { startSmoothScroll } from './lib/motion';
+import { PROFILE } from './data/profile';
 import { useCopy, useReveal } from './lib/hooks';
+import { resolve } from './routes';
 import { TopBar } from './components/TopBar';
-import { LatentSpace } from './components/LatentSpace';
-import { Hero } from './sections/Hero';
-import { Journey } from './sections/Journey';
-import { Summary } from './sections/Summary';
-import { Contact, Footer } from './sections/Contact';
+import { CopyStatus } from './components/CopyStatus';
+import { Footer } from './sections/Contact';
+import { HomePage } from './pages/HomePage';
+import { CaseStudyPage } from './pages/CaseStudyPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
-export default function App() {
+export interface AppProps {
+  path?: string;
+}
+
+export default function App({ path = '/' }: AppProps) {
   const { state: copyState, copy } = useCopy(PROFILE.email);
   const onCopyEmail = () => {
     void copy();
   };
-  const stageRef = useRef<HTMLDivElement | null>(null);
 
   useReveal();
-  useEffect(() => startSmoothScroll(), []);
+
+  const route = resolve(path);
+  const isHome = route.kind === 'home';
 
   return (
     <div className="relative min-h-screen bg-bg text-fg">
@@ -27,17 +31,20 @@ export default function App() {
       >
         Skip to content
       </a>
-      <TopBar copyState={copyState} onCopyEmail={onCopyEmail} />
+
+      <CopyStatus state={copyState} />
+      <TopBar isHome={isHome} />
+
       <main id="main" tabIndex={-1} className="outline-none">
-        {/* One pinned particle canvas behind the hero and every chapter. */}
-        <div ref={stageRef} className="relative">
-          <LatentSpace rootRef={stageRef} />
-          <Hero copyState={copyState} onCopyEmail={onCopyEmail} />
-          <Journey />
-        </div>
-        <Summary copyState={copyState} onCopyEmail={onCopyEmail} />
-        <Contact copyState={copyState} onCopyEmail={onCopyEmail} />
+        {route.kind === 'home' ? (
+          <HomePage copyState={copyState} onCopyEmail={onCopyEmail} />
+        ) : route.kind === 'case' ? (
+          <CaseStudyPage slug={route.slug} />
+        ) : (
+          <NotFoundPage />
+        )}
       </main>
+
       <Footer />
     </div>
   );

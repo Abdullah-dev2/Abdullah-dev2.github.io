@@ -3,6 +3,8 @@ name: Deploy Portfolio to GitHub Pages
 on:
   push:
     branches: ['main']
+  pull_request:
+    branches: ['main']
   workflow_dispatch:
 
 permissions:
@@ -24,13 +26,20 @@ jobs:
           node-version: 22
           cache: 'npm'
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - run: npm run check:budgets
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run lhci
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: './dist'
 
   deploy:
+    if: github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

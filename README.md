@@ -1,39 +1,44 @@
 # abdullahhussien.me
 
-Personal portfolio for Abdullah Hussien, deployed to GitHub Pages via GitHub Actions.
+Personal portfolio for Abdullah Hussien, statically prerendered with Vite + React 19 and deployed to GitHub Pages via GitHub Actions.
 
 Live site: [abdullahhussien.me](https://abdullahhussien.me)
 
 ## What is inside
 
-- **One particle field, seven scenes** (`src/lib/latentField.ts`, `src/lib/scenes.ts`, `src/components/LatentSpace.tsx`): a raw WebGL particle field that assembles into a five-layer network (Data, Embeddings, Models, Evaluation, Production). Scrolling morphs the same particles into one scene per layer: bilingual product words, meaning clusters where English and Arabic land together, a SeaZera fish with its detection box and lesion mask, evaluation bars drawn to scale, and a live request flow. The last chapter brings it back to the network. Falls back to text without WebGL and shows still frames under reduced motion.
-- **Chapters** (`src/sections/Journey.tsx`): one short chapter per layer, each with one claim and its numbers. The scroll position of each chapter drives the scene (`src/lib/stage.ts`).
-- **The 60-second version** (`src/sections/Summary.tsx`): everything a recruiter needs on one screen: role, availability, résumé, headline metrics, experience, projects, skills and credentials. The top bar links straight to it.
-- **Automated tests** (`tests/`): Vitest + Testing Library coverage for page structure, chapter order, copy-to-clipboard, WebGL fallback, link safety, scroll staging, scene geometry and data integrity.
+- **Hero pipeline (`src/components/PipelineHero.tsx`, `src/lib/latentField.ts`, `src/components/PipelineSvg.tsx`)**: a five-stage interactive pipeline (Data, Embeddings, Models, Evaluation, Production). Desktop (`>= 1024px`) lazy-loads a hand-written low-power WebGL1 particle network with cached rect, visibility pause, and a 90-frame governor; phones, tablets, and WebGL-disabled browsers render an accessible SVG pipeline.
+- **Prerendered routes (`scripts/prerender.mjs`, `src/routes.ts`, `src/lib/seo.ts`)**: static HTML generated at build time for `/` and every `/work/<slug>/` case study, plus `404.html`, `robots.txt`, and `sitemap.xml`.
+- **Case studies & Proof Labs (`src/pages/CaseStudyPage.tsx`, `src/sections/ProofLabs.tsx`)**: source-tracked production case studies with CSS-only ownership diagrams and three lazy-loaded interactive walkthroughs (in-browser bilingual TF-IDF search, LLM Council cost trade-offs, and SeaZera three-stage vision stepper).
+- **Automated quality gates (`tests/`, `e2e/`, `scripts/check-budgets.mjs`, `lighthouserc.json`)**: Vitest unit and prerender checks, Playwright across desktop/mobile/webgl-off/reduced-motion, `@axe-core/playwright` WCAG 2.2 AA sweeps on every route, gzipped bundle budgets, and Lighthouse CI.
 
 ## Stack
 
-React 19, TypeScript 5.8, Vite 6, Tailwind CSS 4, Lenis, Lucide React, Vitest. No 3D or animation framework: the particle field is hand-written WebGL.
+React 19, TypeScript 5.8, Vite 6, Tailwind CSS 4, Lucide React, self-hosted Fontsource fonts, Vitest, Playwright, axe-core, Lighthouse CI.
 
 ## Structure
 
 ```text
 src/
-├── components/       # LatentSpace, TopBar, CountUp
-├── data/             # Typed portfolio content (portfolio.ts)
-├── lib/              # latentField engine, scenes, stage, hooks, motion & WebGL helpers
-└── sections/         # Hero, Journey, Summary, Contact
-tests/                # Vitest unit & integration suites
-public/               # Avatar, portrait, OG image, favicon, resume.pdf
+├── components/       # TopBar, PipelineHero, PipelineSvg, WorkCard, Term, case/, diagrams/, labs/
+├── data/             # Source-tracked fact ledger (profile, caseStudies, about, layers, glossary, labs/)
+├── lib/              # latentField WebGL engine, scenes, seo, tfidf, hooks, motion, webgl
+├── pages/            # HomePage, CaseStudyPage, NotFoundPage
+└── sections/         # Hero, ImpactStrip, Work, ProofLabs, About, Contact
+scripts/              # prerender.mjs, check-budgets.mjs
+tests/                # Vitest unit, data, TF-IDF, scaffold, and prerender suites
+e2e/                  # Playwright home, fallback, and WCAG 2.2 AA a11y specs
+public/               # Avatar, portrait.jpg, og.jpg, favicon.svg, robots.txt, CNAME, resume.pdf
 ```
 
 ## Development
 
 ```bash
 npm install
-npm run dev        # Start local Vite dev server
-npm run build      # Run tsc --noEmit and build production bundle
-npm run typecheck  # Type-check only
-npm test           # Run Vitest suite once
-npm run test:watch # Run Vitest in watch mode
+npm run dev           # Start local Vite dev server
+npm run typecheck     # TypeScript check
+npm test              # Run Vitest suite
+npm run build         # Typecheck, client + SSR build, prerender routes + sitemap + 404
+npm run check:budgets # Verify gzipped JS/CSS bundle budgets
+npm run test:e2e      # Run Playwright + axe-core across all 4 browser projects
+npm run lhci          # Run Lighthouse CI assertions against dist/
 ```

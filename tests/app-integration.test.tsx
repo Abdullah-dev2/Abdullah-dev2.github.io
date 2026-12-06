@@ -11,7 +11,7 @@ import {
   TIMELINE,
 } from '../src/data/portfolio';
 import { soundEngine } from '../src/lib/audio';
-import { ContactSection } from '../src/sections/ContactSection';
+import { ContactSection, SiteFooter } from '../src/sections/ContactSection';
 import { TimelineSection } from '../src/sections/TimelineSection';
 
 function setMatchMedia(overrides: Record<string, boolean> = {}) {
@@ -106,7 +106,7 @@ describe('TimelineSection', () => {
   });
 });
 
-describe('ContactSection', () => {
+describe('ContactSection and SiteFooter', () => {
   beforeEach(() => {
     setMatchMedia();
   });
@@ -115,17 +115,18 @@ describe('ContactSection', () => {
     setMatchMedia();
   });
 
-  it('renders closing headline, copy email state, contact links, and footer telemetry', async () => {
+  it('renders closing headline, copy email state, contact links, and top-level footer telemetry', async () => {
     const user = userEvent.setup();
     const onCopyEmail = vi.fn();
     const onOpenPalette = vi.fn();
 
     const { rerender } = render(
-      <ContactSection
-        onCopyEmail={onCopyEmail}
-        emailCopied={false}
-        onOpenPalette={onOpenPalette}
-      />
+      <>
+        <main>
+          <ContactSection onCopyEmail={onCopyEmail} emailCopied={false} />
+        </main>
+        <SiteFooter onOpenPalette={onOpenPalette} />
+      </>
     );
 
     const section = document.getElementById('contact');
@@ -143,11 +144,12 @@ describe('ContactSection', () => {
 
     // Morph to Copied state + polite live status
     rerender(
-      <ContactSection
-        onCopyEmail={onCopyEmail}
-        emailCopied={true}
-        onOpenPalette={onOpenPalette}
-      />
+      <>
+        <main>
+          <ContactSection onCopyEmail={onCopyEmail} emailCopied={true} />
+        </main>
+        <SiteFooter onOpenPalette={onOpenPalette} />
+      </>
     );
     expect(screen.getByText(/Copied/i)).toBeInTheDocument();
     const liveRegion = screen.getByTestId('contact-copy-status');
@@ -213,9 +215,12 @@ describe('Full portfolio integration', () => {
 
     render(<App />);
 
+    const main = screen.getByRole('main');
+    const contentinfo = screen.getByRole('contentinfo');
     expect(screen.getByRole('banner')).toBeInTheDocument();
-    expect(screen.getByRole('main')).toBeInTheDocument();
-    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    expect(main).toBeInTheDocument();
+    expect(contentinfo).toBeInTheDocument();
+    expect(main).not.toContainElement(contentinfo);
     expect(
       screen.getAllByText(/Adwat Information Technology/i).length
     ).toBeGreaterThanOrEqual(1);
@@ -287,14 +292,41 @@ describe('Full portfolio integration', () => {
     expect(labNav).toHaveAttribute('aria-current', 'location');
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
 
-    // Clipboard fallback when navigator.clipboard is unavailable
+    // Clipboard fallback when navigator.clipboard is unavailable checks execCommand result
     Object.defineProperty(navigator, 'clipboard', {
       value: undefined,
       configurable: true,
     });
-    fireEvent.click(screen.getByRole('button', { name: /Copy email/i }));
-    await waitFor(() => {
-      expect(screen.getByText(/Copied/i)).toBeInTheDocument();
+    const originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
+      document,
+      'execCommand'
+    );
+    const execCommandSpy = vi.fn().mockReturnValue(false);
+    Object.defineProperty(document, 'execCommand', {
+      value: execCommandSpy,
+      configurable: true,
+      writable: true,
     });
+
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /Copy email/i }));
+      await waitFor(() => {
+        expect(execCommandSpy).toHaveBeenCalledWith('copy');
+      });
+      expect(screen.queryByText(/^Copied$/i)).not.toBeInTheDocument();
+
+      execCommandSpy.mockReturnValue(true);
+      fireEvent.click(screen.getByRole('button', { name: /Copy email/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/^Copied$/i)).toBeInTheDocument();
+      });
+      expect(execCommandSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      if (originalExecCommandDescriptor) {
+        Object.defineProperty(document, 'execCommand', originalExecCommandDescriptor);
+      } else {
+        delete (document as { execCommand?: unknown }).execCommand;
+      }
+    }
   });
 });

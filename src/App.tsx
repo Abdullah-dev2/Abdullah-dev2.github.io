@@ -20,7 +20,7 @@ import {
   registerMotionPlugins,
   type LenisController,
 } from './lib/motion';
-import { ContactSection } from './sections/ContactSection';
+import { ContactSection, SiteFooter } from './sections/ContactSection';
 import { HeroSection } from './sections/HeroSection';
 import { MoreWorkSection } from './sections/MoreWorkSection';
 import { SystemsSection } from './sections/SystemsSection';
@@ -34,12 +34,18 @@ function copyTextFallback(text: string): boolean {
   textarea.value = text;
   textarea.setAttribute('readonly', '');
   textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '0';
   textarea.style.opacity = '0';
   textarea.style.pointerEvents = 'none';
   document.body.appendChild(textarea);
   let ok = false;
   try {
+    textarea.focus({ preventScroll: true });
     textarea.select();
+    if (typeof textarea.setSelectionRange === 'function') {
+      textarea.setSelectionRange(0, text.length);
+    }
     ok =
       typeof document.execCommand === 'function'
         ? document.execCommand('copy')
@@ -55,7 +61,6 @@ function copyTextFallback(text: string): boolean {
 export default function App() {
   const [bootReady, setBootReady] = useState(false);
   const [activeChapter, setActiveChapter] = useState<ChapterId>('hero');
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [inspectedSystem, setInspectedSystem] = useState<FeaturedSystem | null>(
     null
@@ -68,39 +73,35 @@ export default function App() {
     Partial<Record<SimulatorId, number>>
   >({});
 
+  const activeChapterRef = useRef<ChapterId>('hero');
   const lenisRef = useRef<LenisController | null>(null);
   const copyTimerRef = useRef<number | null>(null);
-  const rafIdRef = useRef<number | null>(null);
+  const scrollRafIdRef = useRef<number | null>(null);
+  const bootRafIdRef = useRef<number | null>(null);
+
+  const commitActiveChapter = useCallback((next: ChapterId) => {
+    if (activeChapterRef.current === next) return;
+    activeChapterRef.current = next;
+    setActiveChapter(next);
+  }, []);
 
   useEffect(() => {
-    const controller = createLenisController((lenis) => {
-      const nextProgress = Number.isFinite(lenis.progress)
-        ? Math.max(0, Math.min(1, lenis.progress))
-        : 0;
-      setScrollProgress(nextProgress);
-    });
-    lenisRef.current = controller;
-
-    const measureScrollState = () => {
-      rafIdRef.current = null;
+    const syncActiveChapter = () => {
+      scrollRafIdRef.current = null;
       const docEl = document.documentElement;
       const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
       const currentY = window.scrollY;
-      const progress =
-        maxScroll > 0 ? Math.max(0, Math.min(1, currentY / maxScroll)) : 0;
-
-      setScrollProgress(progress);
 
       if (currentY <= 24) {
-        setActiveChapter('hero');
+        commitActiveChapter('hero');
         return;
       }
       if (maxScroll > 0 && currentY >= maxScroll - 24) {
-        setActiveChapter('contact');
+        commitActiveChapter('contact');
         return;
       }
 
-      // Single read pass over section rects to prevent layout thrashing
+      // Single read pass over chapter section offsets to prevent layout thrashing
       const thresholdY = window.innerHeight * 0.42;
       let resolved: ChapterId = 'hero';
       for (const ch of CHAPTERS) {
@@ -111,56 +112,33 @@ export default function App() {
           resolved = ch.id;
         }
       }
-      setActiveChapter(resolved);
+      commitActiveChapter(resolved);
     };
 
-    const scheduleMeasure = () => {
-      if (rafIdRef.current !== null) return;
-      rafIdRef.current = window.requestAnimationFrame(measureScrollState);
+    const scheduleChapterSync = () => {
+      if (scrollRafIdRef.current !== null) return;
+      scrollRafIdRef.current = window.requestAnimationFrame(syncActiveChapter);
     };
 
-    let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting && entry.target.id) {
-              const id = entry.target.id as ChapterId;
-              if (CHAPTERS.some((ch) => ch.id === id)) {
-                setActiveChapter(id);
-              }
-            }
-          }
-        },
-        {
-          rootMargin: '-38% 0px -48% 0px',
-          threshold: 0,
-        }
-      );
+    const controller = createLenisController(() => {
+      scheduleChapterSync();
+    });
+    lenisRef.current = controller;
 
-      for (const ch of CHAPTERS) {
-        const el = document.getElementById(ch.id);
-        if (el) {
-          observer.observe(el);
-        }
-      }
-    }
-
-    window.addEventListener('scroll', scheduleMeasure, { passive: true });
-    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    window.addEventListener('scroll', scheduleChapterSync, { passive: true });
+    window.addEventListener('resize', scheduleChapterSync, { passive: true });
 
     return () => {
-      window.removeEventListener('scroll', scheduleMeasure);
-      window.removeEventListener('resize', scheduleMeasure);
-      observer?.disconnect();
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
+      window.removeEventListener('scroll', scheduleChapterSync);
+      window.removeEventListener('resize', scheduleChapterSync);
+      if (scrollRafIdRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafIdRef.current);
+        scrollRafIdRef.current = null;
       }
       controller?.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [commitActiveChapter]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
@@ -180,36 +158,48 @@ export default function App() {
     return () => {
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+      if (bootRafIdRef.current !== null) {
+        window.cancelAnimationFrame(bootRafIdRef.current);
+        bootRafIdRef.current = null;
       }
     };
   }, []);
 
   const handleBootComplete = useCallback(() => {
     setBootReady(true);
-    if (!prefersReducedMotion()) {
-      window.requestAnimationFrame(() => {
+    if (!prefersReducedMotion() && typeof window !== 'undefined') {
+      if (bootRafIdRef.current !== null) {
+        window.cancelAnimationFrame(bootRafIdRef.current);
+      }
+      bootRafIdRef.current = window.requestAnimationFrame(() => {
+        bootRafIdRef.current = null;
         ScrollTrigger.refresh();
       });
     }
   }, []);
 
-  const handleNavigate = useCallback((chapterId: ChapterId) => {
-    setInspectedSystem(null);
-    setActiveChapter(chapterId);
+  const handleNavigate = useCallback(
+    (chapterId: ChapterId) => {
+      setInspectedSystem(null);
+      commitActiveChapter(chapterId);
 
-    const targetEl = document.getElementById(chapterId);
-    if (!targetEl) return;
+      const targetEl = document.getElementById(chapterId);
+      if (!targetEl) return;
 
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(targetEl, { offset: 0 });
-      return;
-    }
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetEl, { offset: 0 });
+        return;
+      }
 
-    targetEl.scrollIntoView({
-      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  }, []);
+      targetEl.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    },
+    [commitActiveChapter]
+  );
 
   const handleCopyEmail = useCallback(async () => {
     let copied = false;
@@ -223,7 +213,11 @@ export default function App() {
     }
 
     if (!copied) {
-      copyTextFallback(PROFILE.email);
+      copied = copyTextFallback(PROFILE.email);
+    }
+
+    if (!copied) {
+      return;
     }
 
     soundEngine.playConfirm();
@@ -289,7 +283,6 @@ export default function App() {
 
       <ChapterRail
         activeChapter={activeChapter}
-        progress={scrollProgress}
         onSelectChapter={handleNavigate}
       />
 
@@ -316,9 +309,10 @@ export default function App() {
         <ContactSection
           onCopyEmail={handleCopyEmail}
           emailCopied={emailCopied}
-          onOpenPalette={handleOpenPalette}
         />
       </main>
+
+      <SiteFooter onOpenPalette={handleOpenPalette} />
 
       <CommandPalette
         isOpen={paletteOpen}

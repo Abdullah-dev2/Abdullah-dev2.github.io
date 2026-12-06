@@ -1,21 +1,64 @@
+import { useEffect, useRef } from 'react';
 import { CHAPTERS, type ChapterId } from '../../data/portfolio';
 import { soundEngine } from '../../lib/audio';
 
 export interface ChapterRailProps {
   activeChapter: ChapterId;
-  progress: number;
+  progress?: number;
   onSelectChapter: (chapter: ChapterId) => void;
 }
 
 /**
  * Right-edge desktop telemetry progress rail with accessible chapter jump controls.
+ * When `progress` is omitted, updates the progress spine transform directly via rAF + ref
+ * so page scrolling triggers zero React re-renders.
  */
 export function ChapterRail({
   activeChapter,
   progress,
   onSelectChapter,
 }: ChapterRailProps) {
-  const clampedProgress = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const isControlled = progress !== undefined;
+  const clampedProgress = isControlled
+    ? Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0))
+    : 0;
+
+  useEffect(() => {
+    if (isControlled || typeof window === 'undefined') {
+      return;
+    }
+
+    const syncBar = () => {
+      rafRef.current = null;
+      const docEl = document.documentElement;
+      const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+      const ratio =
+        maxScroll > 0 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleY(${ratio})`;
+      }
+    };
+
+    const scheduleSync = () => {
+      if (rafRef.current !== null) return;
+      rafRef.current = window.requestAnimationFrame(syncBar);
+    };
+
+    syncBar();
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [isControlled]);
 
   return (
     <aside
@@ -67,8 +110,9 @@ export function ChapterRail({
           className="relative h-28 w-[2px] overflow-hidden rounded-full bg-bone/12"
         >
           <div
-            className="h-full w-full origin-top rounded-full bg-signal"
-            style={{ transform: `scaleY(${clampedProgress})` }}
+            ref={barRef}
+            className="h-full w-full origin-top rounded-full bg-signal will-change-transform"
+            style={isControlled ? { transform: `scaleY(${clampedProgress})` } : undefined}
           />
         </div>
       </nav>

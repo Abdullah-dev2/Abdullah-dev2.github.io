@@ -7,5 +7,8 @@ dist/
 coverage/
 .superpowers/
 .impeccable/
+.lighthouseci/
+test-results/
+playwright-report/
 Abdullah Hussien.pdf
 My Photo.jpg

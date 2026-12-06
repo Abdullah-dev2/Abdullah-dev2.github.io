@@ -20,18 +20,18 @@ export function About() {
     >
       <span id="summary" />
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-6" data-reveal>
+        <div className="flex flex-wrap items-end justify-between gap-4" data-reveal>
           <div>
             <p className={sectionLabel}>Background</p>
             <h2
               id="about-heading"
-              className="mt-3 font-serif text-[clamp(2rem,3.4vw,3rem)] leading-none tracking-[-0.02em] text-fg"
+              className="mt-2 font-serif text-[clamp(2rem,3.4vw,3rem)] leading-none tracking-[-0.02em] text-fg"
             >
               Experience, education and credentials
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href={PROFILE.resumePath}
               target="_blank"
@@ -53,16 +53,16 @@ export function About() {
         </div>
 
         {/* Experience & Education */}
-        <div className="mt-12 grid gap-12 lg:grid-cols-12">
+        <div className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7" data-reveal>
             <h3 className={sectionLabel}>Experience and education</h3>
-            <ol className="mt-4 border-b border-[var(--line)]">
+            <ol className="mt-3 border-b border-[var(--line)]">
               {EXPERIENCE.map((item) => (
                 <li
                   key={item.id}
-                  className="grid gap-2 border-t border-[var(--line)] py-5 sm:grid-cols-[10.5rem_1fr] sm:gap-6"
+                  className="grid gap-1 border-t border-[var(--line)] py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-5 sm:py-3.5"
                 >
-                  <p className="flex items-center gap-2 font-mono text-xs text-fg-2 sm:items-start sm:pt-1">
+                  <p className="flex items-center gap-2 font-mono text-xs text-fg-2 sm:items-start sm:pt-0.5">
                     {item.current ? (
                       <span
                         aria-hidden="true"
@@ -73,16 +73,16 @@ export function About() {
                     <span>{item.period}</span>
                   </p>
                   <div>
-                    <p className="text-base font-semibold text-fg">
+                    <p className="text-base font-semibold leading-snug text-fg">
                       {item.title}{' '}
                       <span className="font-normal text-fg-2">
                         — {item.org}
                         {item.team ? `, ${item.team}` : ''}
                       </span>
                     </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-fg-2">{item.summary}</p>
+                    <p className="mt-1 text-sm leading-snug text-fg-2">{item.summary}</p>
                     {item.links && item.links.length > 0 ? (
-                      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm">
+                      <ul className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs">
                         {item.links.map((link) => (
                           <li key={link.href}>
                             <a href={link.href} className="ulink text-fg hover:text-accent">
@@ -96,30 +96,30 @@ export function About() {
                 </li>
               ))}
 
-              <li className="grid gap-2 border-t border-[var(--line)] py-5 sm:grid-cols-[10.5rem_1fr] sm:gap-6">
-                <p className="font-mono text-xs text-fg-3 sm:pt-1">{EDUCATION.period}</p>
+              <li className="grid gap-1 border-t border-[var(--line)] py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-5 sm:py-3.5">
+                <p className="font-mono text-xs text-fg-3 sm:pt-0.5">{EDUCATION.period}</p>
                 <div>
-                  <p className="text-base font-semibold text-fg">{EDUCATION.degree}</p>
-                  <p className="mt-1 text-sm text-fg-2">{EDUCATION.school}</p>
+                  <p className="text-base font-semibold leading-snug text-fg">{EDUCATION.degree}</p>
+                  <p className="mt-0.5 text-sm text-fg-2">{EDUCATION.school}</p>
                 </div>
               </li>
             </ol>
 
-            <p className="mt-5 text-sm leading-relaxed text-fg-2">{TEACHING_SUMMARY.text}</p>
+            <p className="mt-3.5 text-sm leading-snug text-fg-2">{TEACHING_SUMMARY.text}</p>
           </div>
 
-          <div className="space-y-10 lg:col-span-5" data-reveal>
+          <div className="space-y-6 lg:col-span-5" data-reveal>
             <div>
               <h3 className={sectionLabel}>Recognition</h3>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-2.5 space-y-1.5">
                 {RECOGNITION.map((item) => (
                   <li
                     key={item.title}
-                    className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-3 text-sm"
+                    className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-1.5 text-sm"
                   >
                     <div>
                       <span className="font-medium text-fg">{item.title}</span>
-                      <span className="block text-fg-2">{item.context}</span>
+                      <span className="block text-xs text-fg-2">{item.context}</span>
                     </div>
                     {item.internalHref ? (
                       <a
@@ -147,15 +147,15 @@ export function About() {
 
             <div>
               <h3 className={sectionLabel}>Certifications</h3>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-2.5 space-y-1.5">
                 {CERTIFICATIONS.map((item) => (
                   <li
                     key={item.title}
-                    className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-3 text-sm"
+                    className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--line)] pb-1.5 text-sm"
                   >
                     <div>
                       <span className="font-medium text-fg">{item.title}</span>
-                      <span className="block text-fg-2">{item.context}</span>
+                      <span className="block text-xs text-fg-2">{item.context}</span>
                     </div>
                     {item.url ? (
                       <a
@@ -176,19 +176,19 @@ export function About() {
         </div>
 
         {/* Skills */}
-        <div className="mt-14 border-t border-[var(--line)] pt-10" data-reveal>
+        <div className="mt-6 border-t border-[var(--line)] pt-5 sm:mt-8 sm:pt-7" data-reveal>
           <h3 className={sectionLabel}>Skills</h3>
-          <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:mt-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {SKILL_GROUPS.map((group) => (
               <div key={group.category}>
                 <h4 className="font-mono text-xs uppercase tracking-[0.06em] text-fg-2">
                   {group.category}
                 </h4>
-                <ul className="mt-3 flex flex-wrap gap-2">
+                <ul className="mt-2 flex flex-wrap gap-1.5">
                   {group.items.map((skill) => (
                     <li
                       key={skill}
-                      className="rounded-lg border border-[var(--line)] bg-raise px-2.5 py-1 text-sm text-fg"
+                      className="rounded-md border border-[var(--line)] bg-raise px-2 py-0.5 text-xs text-fg"
                     >
                       {skill}
                     </li>

@@ -64,7 +64,7 @@ export function Work({ activeLayer, onChangeLayer, focusRequestCount }: WorkProp
           totalCount={totalCount}
         />
 
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
+        <div className="mt-4 grid gap-3 sm:mt-6 sm:gap-4 md:grid-cols-2">
           {featured.map((study) => (
             <WorkCard key={study.slug} study={study} hidden={!matches(study.layers)} />
           ))}

@@ -13,13 +13,13 @@ export interface LayerFilterProps {
 export function LayerFilter({ active, onChange, visibleCount, totalCount }: LayerFilterProps) {
   return (
     <div className="mt-6">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter work by pipeline stage">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label="Filter work by pipeline stage">
         <button
           type="button"
           aria-pressed={active === 'all'}
           onClick={() => onChange('all')}
           className={[
-            'tap-target inline-flex min-h-10 items-center rounded-full border px-4 font-mono text-xs uppercase tracking-[0.08em] transition-colors',
+            'tap-target inline-flex min-h-10 items-center rounded-full border px-3 font-mono text-xs uppercase tracking-[0.06em] transition-colors sm:px-4',
             active === 'all'
               ? 'border-accent bg-accent text-bg font-medium'
               : 'border-[var(--line)] bg-raise text-fg-2 hover:border-[var(--line-strong)] hover:text-fg',
@@ -37,7 +37,7 @@ export function LayerFilter({ active, onChange, visibleCount, totalCount }: Laye
               aria-pressed={pressed}
               onClick={() => onChange(layer.id)}
               className={[
-                'tap-target inline-flex min-h-10 items-center gap-2 rounded-full border px-4 font-mono text-xs uppercase tracking-[0.08em] transition-colors',
+                'tap-target inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 font-mono text-xs uppercase tracking-[0.06em] transition-colors sm:gap-2 sm:px-4',
                 pressed
                   ? 'border-accent bg-accent text-bg font-medium'
                   : 'border-[var(--line)] bg-raise text-fg-2 hover:border-[var(--line-strong)] hover:text-fg',

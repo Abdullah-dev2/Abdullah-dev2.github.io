@@ -2,8 +2,8 @@
 
 @theme {
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --color-bg: #0b0b0a;
   --color-raise: #141412;
@@ -242,6 +242,11 @@
   .live-dot,
   .pipeline-pulse {
     animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
   }
 }
 

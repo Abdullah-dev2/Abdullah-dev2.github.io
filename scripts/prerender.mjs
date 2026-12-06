@@ -1,11 +1,27 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const DIST = resolve(ROOT, 'dist');
+const ASSETS = join(DIST, 'assets');
 const SSR_DIR = resolve(ROOT, 'dist-ssr');
 const SITE_URL = 'https://abdullahhussien.me';
+
+function findFontPreloads() {
+  const files = readdirSync(ASSETS);
+  const targets = [
+    files.find((f) => /^instrument-serif-latin-400-normal.*\.woff2$/.test(f)),
+    files.find((f) => /^instrument-sans-latin-wght-normal.*\.woff2$/.test(f)),
+  ].filter(Boolean);
+
+  return targets
+    .map(
+      (file) =>
+        `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${file}" />`
+    )
+    .join('\n    ');
+}
 
 async function main() {
   const templatePath = join(DIST, 'index.html');
@@ -15,12 +31,14 @@ async function main() {
     throw new Error('dist/index.html is missing <!--app-head--> or <!--app-html--> placeholders.');
   }
 
+  const fontPreloads = findFontPreloads();
   const entryUrl = pathToFileURL(join(SSR_DIR, 'entry-server.js')).href;
   const { render, ROUTES } = await import(entryUrl);
 
   const renderPage = (routePath) => {
     const { html, head } = render(routePath);
-    return template.replace('<!--app-head-->', head).replace('<!--app-html-->', html);
+    const fullHead = fontPreloads ? `${fontPreloads}\n    ${head}` : head;
+    return template.replace('<!--app-head-->', fullHead).replace('<!--app-html-->', html);
   };
 
   for (const route of ROUTES) {

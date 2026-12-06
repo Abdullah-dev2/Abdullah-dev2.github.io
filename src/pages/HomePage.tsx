@@ -7,6 +7,7 @@ import { ImpactStrip } from '../sections/ImpactStrip';
 import { Work } from '../sections/Work';
 import { About } from '../sections/About';
 import { Contact } from '../sections/Contact';
+import { ProofLabs } from '../sections/ProofLabs';
 import type { FilterValue } from '../components/LayerFilter';
 
 export interface HomePageProps {
@@ -72,14 +73,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
         onChangeLayer={handleChangeLayer}
         focusRequestCount={focusRequestCount}
       />
-      <section id="labs" aria-labelledby="labs-heading" className="border-t border-[var(--line)] py-16 lg:py-24">
-        <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-          <p className="font-mono text-xs uppercase tracking-[0.08em] text-fg-3">Interactive workbench</p>
-          <h2 id="labs-heading" className="mt-3 font-serif text-[clamp(2rem,3.4vw,3rem)] leading-none tracking-[-0.02em] text-fg">
-            Proof Labs
-          </h2>
-        </div>
-      </section>
+      <ProofLabs />
       <About />
       <Contact copyState={copyState} onCopyEmail={onCopyEmail} />
     </>

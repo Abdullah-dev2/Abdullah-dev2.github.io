@@ -55,7 +55,7 @@ export function PipelineSvg({ activeLayer, onHighlight, onSelect }: PipelineSvgP
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         role="img"
         aria-label="Five-stage AI pipeline: Data, Embeddings, Models, Evaluation, Production"
-        className="h-[150px] w-full sm:h-[180px] lg:h-[360px]"
+        className="h-[116px] w-full sm:h-[160px] lg:h-[360px]"
       >
         <g>
           {GEOMETRY.edges.map((e) => {

@@ -109,7 +109,7 @@ function PipelineWebGLCanvas({ activeLayer, onHighlight, onSelect, onFallback }:
         ref={canvasRef}
         aria-hidden="true"
         className={[
-          'absolute inset-0 h-full w-full transition-opacity duration-500',
+          'absolute inset-0 h-full w-full transition-opacity duration-500 motion-reduce:transition-none',
           ready ? 'opacity-100' : 'opacity-0',
         ].join(' ')}
       />
@@ -137,7 +137,7 @@ function PipelineWebGLCanvas({ activeLayer, onHighlight, onSelect, onFallback }:
               onBlur={handleLayerBlur}
               onClick={() => onSelect(layer.id)}
               className={[
-                'pointer-events-auto absolute inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.06em] backdrop-blur-sm transition-colors',
+                'pointer-events-auto absolute inline-flex min-h-10 flex-col items-center justify-center whitespace-nowrap rounded-lg border px-2 py-1 font-mono text-xs uppercase leading-tight tracking-[0.03em] backdrop-blur-sm transition-colors',
                 isCurrent
                   ? 'border-accent bg-raise-2/95 text-fg'
                   : 'border-[var(--line)] bg-bg/85 text-fg-2 hover:border-[var(--line-strong)] hover:text-fg',

@@ -54,14 +54,14 @@ export function Hero({ copyState, onCopyEmail, onSelectLayer }: HeroProps) {
           </div>
 
           <div
-            className="rise mt-5 flex flex-wrap items-center gap-2.5"
+            className="rise mt-5 flex flex-wrap items-center gap-2 sm:gap-2.5"
             style={{ ['--d' as string]: '120ms' }}
           >
             <a
               href={PROFILE.resumePath}
               target="_blank"
               rel="noopener noreferrer"
-              className="tap-target inline-flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-medium text-bg transition-colors hover:bg-accent-soft"
+              className="tap-target inline-flex h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-medium text-bg transition-colors hover:bg-accent-soft sm:gap-2 sm:px-5"
             >
               View résumé
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -79,7 +79,7 @@ export function Hero({ copyState, onCopyEmail, onSelectLayer }: HeroProps) {
 
             <a
               href={`mailto:${PROFILE.email}`}
-              className="tap-target inline-flex h-11 items-center gap-2 rounded-full border border-[var(--line-strong)] px-5 text-sm text-fg transition-colors hover:border-fg"
+              className="tap-target inline-flex h-11 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-4 text-sm text-fg transition-colors hover:border-fg sm:gap-2 sm:px-5"
             >
               <Mail className="h-4 w-4" aria-hidden="true" />
               Email me
@@ -126,7 +126,7 @@ export function Hero({ copyState, onCopyEmail, onSelectLayer }: HeroProps) {
           </div>
         </div>
 
-        <div className="mt-7 lg:col-span-6 lg:mt-0">
+        <div className="mt-5 lg:col-span-6 lg:mt-0">
           <PipelineHero onSelectLayer={onSelectLayer} />
         </div>
       </div>

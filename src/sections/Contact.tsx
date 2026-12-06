@@ -14,7 +14,7 @@ export function Contact({ copyState, onCopyEmail }: ContactProps) {
       aria-labelledby="contact-heading"
       className="border-t border-[var(--line)] py-16 lg:py-24"
     >
-      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 sm:px-8 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-[1240px] gap-6 px-5 sm:gap-10 sm:px-8 lg:grid-cols-12">
         <div className="lg:col-span-6" data-reveal>
           <h2
             id="contact-heading"
@@ -66,7 +66,7 @@ export function Contact({ copyState, onCopyEmail }: ContactProps) {
             </p>
           ) : null}
 
-          <ul className="mt-6 grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
+          <ul className="mt-5 grid grid-cols-2 gap-2 text-sm">
             <li>
               <a
                 href={`mailto:${PROFILE.email}`}

@@ -13,7 +13,7 @@ export function StageCard({ activeIndex }: StageCardProps) {
   return (
     <div
       data-testid="stage-card"
-      className="mt-3 rounded-2xl border border-[var(--line)] bg-raise/90 p-4 text-sm"
+      className="mt-2.5 rounded-2xl border border-[var(--line)] bg-raise/90 p-3 text-sm sm:p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-fg">

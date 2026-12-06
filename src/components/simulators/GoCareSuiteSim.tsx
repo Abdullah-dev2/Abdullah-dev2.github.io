@@ -389,16 +389,16 @@ export function GoCareSuiteSim({ autoTriggerKey }: GoCareSuiteSimProps) {
                   {CONTRACT_VERIFICATION_BADGES.map((badge) => (
                     <li
                       key={badge}
-                      className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2 font-mono text-xs"
+                      className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-2 font-mono text-[11px]"
                     >
-                      <span className="inline-flex items-center gap-2 text-bone">
+                      <span className="inline-flex min-w-0 items-center gap-2 text-bone">
                         <CheckCircle2
-                          className="h-3.5 w-3.5 text-telemetry"
+                          className="h-3.5 w-3.5 shrink-0 text-telemetry"
                           aria-hidden="true"
                         />
-                        <span>{badge}</span>
+                        <span className="truncate">{badge}</span>
                       </span>
-                      <span className="text-[11px] text-telemetry">VERIFIED</span>
+                      <span className="shrink-0 text-[10px] tracking-wider text-telemetry">VERIFIED</span>
                     </li>
                   ))}
                 </ul>

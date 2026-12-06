@@ -310,11 +310,11 @@ export function FitOutPipelineSim({ autoTriggerKey }: FitOutPipelineSimProps) {
         </button>
       </div>
 
-      {/* Main Split: 3D Architectural Viewport + Synchronized Stage Telemetry */}
-      <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-        {/* Left: Interactive 3D Room Canvas or Isometric Blueprint Fallback */}
-        <div className="flex flex-col lg:col-span-7">
-          <div className="relative flex-1 bg-void/85">
+      {/* Main Stage: Full-Width 3D Architectural Viewport + Synchronized Stage Telemetry */}
+      <div className="flex flex-col divide-y divide-[var(--border-hairline)]">
+        {/* Top: Full-Width Interactive 3D Room Canvas or Isometric Blueprint Fallback */}
+        <div className="flex flex-col">
+          <div className="relative h-[340px] w-full overflow-hidden bg-void/85 sm:h-[360px]">
             {webglSupported ? (
               <ErrorBoundary fallback={<FitOutFallbackSurface stage={stage} />}>
                 <Suspense fallback={<FitOutFallbackSurface stage={stage} />}>
@@ -338,10 +338,10 @@ export function FitOutPipelineSim({ autoTriggerKey }: FitOutPipelineSimProps) {
           </div>
         </div>
 
-        {/* Right: Synchronized Stage Telemetry Panel */}
+        {/* Bottom: Synchronized Stage Telemetry Panel */}
         <div
           data-testid="fitout-stage-panel"
-          className="flex flex-col justify-between bg-plate lg:col-span-5"
+          className="flex flex-col justify-between bg-plate"
         >
           <div>
             {/* Stage Headline & Accuracy Score */}

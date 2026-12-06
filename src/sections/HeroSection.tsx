@@ -170,7 +170,7 @@ export function HeroSection({
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pb-10 sm:px-6 lg:px-8 lg:pr-36">
         <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-9">
-            <h1 className="hero-reveal font-display text-[clamp(2.75rem,6.4vw,5.65rem)] font-extrabold leading-[0.94] tracking-[-0.03em] text-bone">
+            <h1 className="hero-reveal font-display text-[clamp(2.05rem,8.2vw,5.65rem)] font-extrabold leading-[0.94] tracking-[-0.03em] text-bone">
               <span className="block">{PROFILE.heroHeadlinePrefix}</span>{' '}
               <span className="block">
                 <em className="font-serif text-[1.08em] font-normal italic tracking-[-0.015em] text-signal">

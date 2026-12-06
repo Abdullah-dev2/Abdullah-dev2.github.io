@@ -37,6 +37,7 @@ export function Navbar({
       <div className="pointer-events-auto mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[#0E1014]/82 px-3 py-2 backdrop-blur-md sm:gap-4 sm:px-5 sm:py-2.5">
         <button
           type="button"
+          aria-label={`${PROFILE.name} — back to top`}
           onClick={() => {
             soundEngine.playTick();
             onNavigate('hero');
@@ -70,13 +71,13 @@ export function Navbar({
             <circle cx="47" cy="43" r="4" fill="#FF5C1A" />
           </svg>
 
-          <span className="truncate font-display text-sm font-bold tracking-tight text-bone sm:text-base">
+          <span className="hidden truncate font-display text-sm font-bold tracking-tight text-bone sm:inline md:text-base">
             {PROFILE.name}
           </span>
 
           <span
             title={PROFILE.availability}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-steel/80 px-2 py-0.5 font-mono text-[10px] tracking-wider text-slate"
+            className="hidden shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-steel/80 px-2 py-0.5 font-mono text-[10px] tracking-wider text-slate md:inline-flex"
           >
             <span
               aria-hidden="true"

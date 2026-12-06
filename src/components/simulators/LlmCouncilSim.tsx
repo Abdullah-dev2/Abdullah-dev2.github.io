@@ -640,26 +640,24 @@ export function LlmCouncilSim({ autoTriggerKey }: LlmCouncilSimProps) {
           const style = STANCE_STYLES[seat.stance];
           return (
             <div key={seat.seatId} className="p-4 sm:p-5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Users className="h-3.5 w-3.5 text-slate" aria-hidden="true" />
-                    <span className="font-display text-sm font-bold text-bone">
-                      {seat.seatId}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate">{seat.roleLabel}</p>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 whitespace-nowrap">
+                  <Users className="h-3.5 w-3.5 shrink-0 text-slate" aria-hidden="true" />
+                  <span className="font-display text-sm font-bold text-bone">
+                    {seat.seatId}
+                  </span>
                 </div>
 
                 <span
                   className={[
-                    'rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider',
+                    'shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-semibold tracking-wider',
                     style.pill,
                   ].join(' ')}
                 >
                   {seat.stance}
                 </span>
               </div>
+              <p className="mt-1 text-xs text-slate">{seat.roleLabel}</p>
 
               <p className="mt-2.5 font-mono text-[11px] tabular-nums text-slate">
                 {seat.tokens.toLocaleString()} tok · ${seat.costUsd.toFixed(4)} ·{' '}

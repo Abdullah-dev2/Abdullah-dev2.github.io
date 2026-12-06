@@ -7,7 +7,7 @@ export function ExperienceSection() {
       aria-labelledby="experience-heading"
       className="relative z-10 py-10 sm:py-12"
     >
-      <div className="reading-sheet mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10">
           {/* Left rail heading */}
           <div className="lg:col-span-3">

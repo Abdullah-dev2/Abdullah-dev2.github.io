@@ -18,7 +18,7 @@ export function ContactSection({
       aria-labelledby="contact-heading"
       className="relative z-10 py-10 sm:py-14"
     >
-      <div className="reading-sheet mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="border-t border-[var(--rule-strong)] pt-9 pb-2">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-8">
@@ -152,6 +152,7 @@ export function SiteFooter() {
             className="inline-flex items-center gap-1 py-2 -my-2 transition-colors hover:text-navy hover:underline"
           >
             <span>Resume PDF</span>
+            <ArrowUpRight className="h-3 w-3 text-ink-muted" aria-hidden="true" />
           </a>
         </div>
       </div>

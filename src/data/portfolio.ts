@@ -114,7 +114,7 @@ export const HERO_METRICS: KeyMetric[] = [
   {
     value: '3.6–4.1×',
     label: 'Lower LLM cost',
-    note: 'Measured against baseline',
+    note: '25-question eval benchmark',
   },
   {
     value: '~2,000',
@@ -207,7 +207,7 @@ export const PROJECTS: CuratedProject[] = [
     repoUrl: 'https://github.com/Abdullah-dev2/Anime-Recommendation-System',
     notes: {
       context:
-        'Public end-to-end LLM project showing structured extraction, external catalog retrieval, graceful degradation, and single-container deployment.',
+        'Public end-to-end LLM project showing structured extraction, external catalog retrieval, graceful degradation, and single-container deployment. Note: the Hugging Face Space may take a few seconds to wake on first visit.',
       tradeoff:
         'Raw single-prompt chat repeats generic titles and fails when public anime catalog APIs throttle requests. Splitting extraction, catalog fetch, and response synthesis into explicit LangGraph nodes made deduplication and rate-limit fallbacks deterministic.',
       shipped: [
@@ -287,9 +287,12 @@ export const SKILL_ROWS: SkillRow[] = [
       'PyTorch, TensorFlow, scikit-learn, Sentence Transformers, embeddings, recommender systems, YOLO, ResNet, U-Net, OpenCV',
   },
   {
-    group: 'Backend, MLOps, and UI',
-    tools:
-      'FastAPI, gRPC, MLflow, Redis, PostgreSQL, SQLite, Pinecone, Docker, AWS, CI/CD, Linux, React, Next.js, Tailwind CSS, Vitest, Playwright',
+    group: 'Backend and MLOps',
+    tools: 'FastAPI, gRPC, MLflow, Redis, PostgreSQL, SQLite, Pinecone, Docker, AWS, CI/CD, Linux',
+  },
+  {
+    group: 'Frontend and testing',
+    tools: 'React, Next.js, Tailwind CSS, Vitest, Playwright',
   },
 ];
 

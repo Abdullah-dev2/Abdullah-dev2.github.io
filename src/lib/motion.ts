@@ -1,45 +1,31 @@
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Flip } from 'gsap/Flip';
 import Lenis from 'lenis';
 
-let pluginsRegistered = false;
+let registered = false;
 
-export interface LenisController {
-  lenis: Lenis;
-  scrollTo: (
-    target: string | number | HTMLElement,
-    options?: { offset?: number; immediate?: boolean; duration?: number }
-  ) => void;
-  destroy: () => void;
-}
-
-/**
- * Registers GSAP React hook and motion plugins idempotently.
- */
 export function registerMotionPlugins(): void {
-  if (pluginsRegistered) return;
-  gsap.registerPlugin(useGSAP, ScrollTrigger, Flip);
-  pluginsRegistered = true;
+  if (registered) return;
+  gsap.registerPlugin(useGSAP, ScrollTrigger);
+  registered = true;
 }
 
-/**
- * Checks whether the user prefers reduced motion via matchMedia.
- */
 export function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
   }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)')?.matches);
 }
 
-/**
- * Creates a Lenis smooth-scroll instance synchronized to GSAP's ticker
- * and ScrollTrigger, returning null when reduced motion is active.
- */
+export interface LenisController {
+  lenis: Lenis;
+  scrollTo: (target: string | HTMLElement | number, offset?: number) => void;
+  destroy: () => void;
+}
+
 export function createLenisController(
-  onScroll?: (lenis: Lenis) => void
+  onScroll?: (scrollY: number, limit: number) => void
 ): LenisController | null {
   if (typeof window === 'undefined' || prefersReducedMotion()) {
     return null;
@@ -48,18 +34,21 @@ export function createLenisController(
   registerMotionPlugins();
 
   const lenis = new Lenis({
-    lerp: 0.085,
+    duration: 1.05,
+    easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     smoothWheel: true,
+    wheelMultiplier: 1,
+    touchMultiplier: 1.4,
   });
 
-  const handleScroll = () => {
+  const handleLenisScroll = () => {
     ScrollTrigger.update();
     if (onScroll) {
-      onScroll(lenis);
+      onScroll(lenis.scroll, lenis.limit);
     }
   };
 
-  lenis.on('scroll', handleScroll);
+  lenis.on('scroll', handleLenisScroll);
 
   const tickerCallback = (time: number) => {
     lenis.raf(time * 1000);
@@ -70,16 +59,15 @@ export function createLenisController(
 
   return {
     lenis,
-    scrollTo: (target, options) => {
+    scrollTo(target, offset = -76) {
       lenis.scrollTo(target, {
-        offset: options?.offset ?? 0,
-        immediate: options?.immediate ?? false,
-        duration: options?.duration ?? 1.1,
+        offset,
+        duration: 0.9,
       });
     },
-    destroy: () => {
-      lenis.off('scroll', handleScroll);
+    destroy() {
       gsap.ticker.remove(tickerCallback);
+      lenis.off('scroll', handleLenisScroll);
       lenis.destroy();
     },
   };

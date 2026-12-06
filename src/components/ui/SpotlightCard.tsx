@@ -1,77 +1,52 @@
-import { useRef, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { prefersReducedMotion } from '../../lib/motion';
+import { useRef, type HTMLAttributes, type ReactNode } from 'react';
 
 export interface SpotlightCardProps extends HTMLAttributes<HTMLElement> {
-  as?: 'div' | 'article' | 'section';
+  as?: 'div' | 'article' | 'section' | 'aside';
   children: ReactNode;
+  className?: string;
 }
 
-/**
- * Hardware plate with pointer-tracked radial hairline highlight updated via CSS
- * custom properties (`--spot-x` / `--spot-y`) with zero React re-renders.
- */
 export function SpotlightCard({
-  as = 'div',
-  className = '',
+  as = 'article',
   children,
-  onMouseMove,
+  className = '',
+  onPointerMove,
+  onPointerLeave,
   ...rest
 }: SpotlightCardProps) {
-  const cardRef = useRef<HTMLElement | null>(null);
+  const ref = useRef<HTMLElement | null>(null);
 
-  const handleMouseMove = (event: MouseEvent<HTMLElement>) => {
-    if (!prefersReducedMotion() && cardRef.current) {
-      const rect = cardRef.current.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      cardRef.current.style.setProperty('--spot-x', `${x}px`);
-      cardRef.current.style.setProperty('--spot-y', `${y}px`);
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const el = ref.current;
+    if (el && e.pointerType === 'mouse') {
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+      el.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
     }
-    onMouseMove?.(event);
+    onPointerMove?.(e);
   };
 
-  const mergedClassName = ['spotlight-surface', className].filter(Boolean).join(' ');
+  const handlePointerLeave = (e: React.PointerEvent<HTMLElement>) => {
+    const el = ref.current;
+    if (el) {
+      el.style.setProperty('--spot-x', '-300px');
+      el.style.setProperty('--spot-y', '-300px');
+    }
+    onPointerLeave?.(e);
+  };
 
-  if (as === 'article') {
-    return (
-      <article
-        ref={(node) => {
-          cardRef.current = node;
-        }}
-        onMouseMove={handleMouseMove}
-        className={mergedClassName}
-        {...rest}
-      >
-        {children}
-      </article>
-    );
-  }
-
-  if (as === 'section') {
-    return (
-      <section
-        ref={(node) => {
-          cardRef.current = node;
-        }}
-        onMouseMove={handleMouseMove}
-        className={mergedClassName}
-        {...rest}
-      >
-        {children}
-      </section>
-    );
-  }
-
+  const Tag = as;
   return (
-    <div
-      ref={(node) => {
-        cardRef.current = node;
-      }}
-      onMouseMove={handleMouseMove}
-      className={mergedClassName}
+    <Tag
       {...rest}
+      ref={(node: HTMLElement | null) => {
+        ref.current = node;
+      }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className={['studio-card', className].join(' ')}
     >
       {children}
-    </div>
+    </Tag>
   );
 }

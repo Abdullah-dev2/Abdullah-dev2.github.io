@@ -1,35 +1,38 @@
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BootPreloader } from './components/chrome/BootPreloader';
-import { CaseStudyDrawer } from './components/chrome/CaseStudyDrawer';
-import { ChapterRail } from './components/chrome/ChapterRail';
-import { CommandPalette } from './components/chrome/CommandPalette';
-import { CustomCursor } from './components/chrome/CustomCursor';
-import { Navbar } from './components/chrome/Navbar';
 import {
-  CHAPTERS,
   PROFILE,
-  type ChapterId,
-  type FeaturedSystem,
-  type SimulatorId,
+  type PortfolioProject,
+  type SectionId,
 } from './data/portfolio';
-import { soundEngine } from './lib/audio';
 import {
   createLenisController,
   prefersReducedMotion,
   registerMotionPlugins,
   type LenisController,
 } from './lib/motion';
-import { ContactSection, SiteFooter } from './sections/ContactSection';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import {
+  FluidInkCanvas,
+  triggerFluidBloom,
+} from './components/canvas/FluidInkCanvas';
+import { Navbar } from './components/chrome/Navbar';
+import { CommandPalette } from './components/chrome/CommandPalette';
+import { ProjectDrawer } from './components/chrome/ProjectDrawer';
+import { Toast, type ToastMessage } from './components/chrome/Toast';
 import { HeroSection } from './sections/HeroSection';
-import { MoreWorkSection } from './sections/MoreWorkSection';
-import { SystemsSection } from './sections/SystemsSection';
-import { TimelineSection } from './sections/TimelineSection';
+import { WorkSection } from './sections/WorkSection';
+import { ImpactSection } from './sections/ImpactSection';
+import { ExperienceSection } from './sections/ExperienceSection';
+import { ContactSection, SiteFooter } from './sections/ContactSection';
 
 registerMotionPlugins();
 
+const ORDERED_SECTIONS: SectionId[] = ['hero', 'work', 'impact', 'experience', 'contact'];
+
 function copyTextFallback(text: string): boolean {
-  if (typeof document === 'undefined') return false;
+  if (typeof document === 'undefined' || typeof document.execCommand !== 'function') {
+    return false;
+  }
   const previousActive = document.activeElement as HTMLElement | null;
   const textarea = document.createElement('textarea');
   textarea.value = text;
@@ -38,182 +41,125 @@ function copyTextFallback(text: string): boolean {
   textarea.style.top = '0';
   textarea.style.left = '0';
   textarea.style.opacity = '0';
-  textarea.style.pointerEvents = 'none';
   document.body.appendChild(textarea);
-  let ok = false;
+
   try {
     textarea.focus({ preventScroll: true });
     textarea.select();
-    if (typeof textarea.setSelectionRange === 'function') {
-      textarea.setSelectionRange(0, text.length);
-    }
-    ok =
-      typeof document.execCommand === 'function'
-        ? document.execCommand('copy')
-        : false;
+    textarea.setSelectionRange(0, text.length);
+    return document.execCommand('copy');
   } catch {
-    ok = false;
+    return false;
   } finally {
-    textarea.remove();
-    if (
-      previousActive &&
-      previousActive !== textarea &&
-      typeof previousActive.focus === 'function'
-    ) {
-      previousActive.focus({ preventScroll: true });
-    }
+    document.body.removeChild(textarea);
+    previousActive?.focus?.({ preventScroll: true });
   }
-  return ok;
 }
 
 export default function App() {
-  const [bootReady, setBootReady] = useState(false);
-  const [activeChapter, setActiveChapter] = useState<ChapterId>('hero');
+  const [activeSection, setActiveSection] = useState<SectionId>('hero');
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [inspectedSystem, setInspectedSystem] = useState<FeaturedSystem | null>(
-    null
-  );
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
-    soundEngine.isEnabled()
-  );
+  const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
   const [emailCopied, setEmailCopied] = useState(false);
-  const [activeSimulatorTrigger, setActiveSimulatorTrigger] = useState<
-    Partial<Record<SimulatorId, number>>
-  >({});
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  const activeChapterRef = useRef<ChapterId>('hero');
   const lenisRef = useRef<LenisController | null>(null);
+  const activeSectionRef = useRef<SectionId>('hero');
+  const scrollRafRef = useRef(0);
   const copyTimerRef = useRef<number | null>(null);
-  const scrollRafIdRef = useRef<number | null>(null);
-  const bootRafIdRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const toastSeqRef = useRef(0);
 
-  const commitActiveChapter = useCallback((next: ChapterId) => {
-    if (activeChapterRef.current === next) return;
-    activeChapterRef.current = next;
-    setActiveChapter(next);
+  const showToast = useCallback((tone: ToastMessage['tone'], text: string, durationMs = 3200) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    toastSeqRef.current += 1;
+    setToast({ id: toastSeqRef.current, tone, text });
+    if (durationMs > 0) {
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+        toastTimerRef.current = null;
+      }, durationMs);
+    }
   }, []);
 
   useEffect(() => {
-    const syncActiveChapter = () => {
-      scrollRafIdRef.current = null;
-      const docEl = document.documentElement;
-      const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
-      const currentY = window.scrollY;
-
-      if (currentY <= 24) {
-        commitActiveChapter('hero');
-        return;
-      }
-      if (maxScroll > 0 && currentY >= maxScroll - 24) {
-        commitActiveChapter('contact');
-        return;
-      }
-
-      // Single read pass over chapter section offsets to prevent layout thrashing
-      const thresholdY = window.innerHeight * 0.42;
-      let resolved: ChapterId = 'hero';
-      for (const ch of CHAPTERS) {
-        const el = document.getElementById(ch.id);
+    const computeActiveSection = () => {
+      scrollRafRef.current = 0;
+      const anchorY = window.scrollY + window.innerHeight * 0.32;
+      let current: SectionId = 'hero';
+      for (const id of ORDERED_SECTIONS) {
+        const el = document.getElementById(id);
         if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= thresholdY) {
-          resolved = ch.id;
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        if (top <= anchorY) {
+          current = id;
         }
       }
-      commitActiveChapter(resolved);
+      if (current !== activeSectionRef.current) {
+        activeSectionRef.current = current;
+        setActiveSection(current);
+      }
     };
 
-    const scheduleChapterSync = () => {
-      if (scrollRafIdRef.current !== null) return;
-      scrollRafIdRef.current = window.requestAnimationFrame(syncActiveChapter);
+    const scheduleSync = () => {
+      if (scrollRafRef.current !== 0) return;
+      scrollRafRef.current = window.requestAnimationFrame(computeActiveSection);
     };
 
-    const controller = createLenisController(() => {
-      scheduleChapterSync();
-    });
+    const controller = createLenisController(scheduleSync);
     lenisRef.current = controller;
 
-    window.addEventListener('scroll', scheduleChapterSync, { passive: true });
-    window.addEventListener('resize', scheduleChapterSync, { passive: true });
-    scheduleChapterSync();
+    scheduleSync();
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
 
     return () => {
-      window.removeEventListener('scroll', scheduleChapterSync);
-      window.removeEventListener('resize', scheduleChapterSync);
-      if (scrollRafIdRef.current !== null) {
-        window.cancelAnimationFrame(scrollRafIdRef.current);
-        scrollRafIdRef.current = null;
+      if (scrollRafRef.current !== 0) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = 0;
       }
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', scheduleSync);
       controller?.destroy();
       lenisRef.current = null;
     };
-  }, [commitActiveChapter]);
+  }, []);
 
   useEffect(() => {
-    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+    const onGlobalKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setPaletteOpen((prev) => !prev);
       }
     };
-
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleGlobalKeyDown);
-    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
   }, []);
 
   useEffect(() => {
     return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-        copyTimerRef.current = null;
-      }
-      if (bootRafIdRef.current !== null) {
-        window.cancelAnimationFrame(bootRafIdRef.current);
-        bootRafIdRef.current = null;
-      }
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
   }, []);
 
-  const handleBootComplete = useCallback(() => {
-    setBootReady(true);
-    if (!prefersReducedMotion() && typeof window !== 'undefined') {
-      if (bootRafIdRef.current !== null) {
-        window.cancelAnimationFrame(bootRafIdRef.current);
-      }
-      bootRafIdRef.current = window.requestAnimationFrame(() => {
-        bootRafIdRef.current = null;
-        ScrollTrigger.refresh();
-      });
+  const handleNavigate = useCallback((section: SectionId) => {
+    const target = document.getElementById(section);
+    if (!target) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(target, section === 'hero' ? 0 : -72);
+      return;
     }
+    target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, []);
-
-  const handleNavigate = useCallback(
-    (chapterId: ChapterId) => {
-      setInspectedSystem(null);
-      commitActiveChapter(chapterId);
-
-      const targetEl = document.getElementById(chapterId);
-      if (!targetEl) return;
-
-      if (lenisRef.current) {
-        lenisRef.current.scrollTo(targetEl, { offset: 0 });
-        return;
-      }
-
-      targetEl.scrollIntoView({
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    },
-    [commitActiveChapter]
-  );
 
   const handleCopyEmail = useCallback(async () => {
     let copied = false;
     try {
-      if (navigator.clipboard?.writeText) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         await navigator.clipboard.writeText(PROFILE.email);
         copied = true;
       }
@@ -225,115 +171,99 @@ export default function App() {
       copied = copyTextFallback(PROFILE.email);
     }
 
-    if (!copied) {
+    if (copied) {
+      setEmailCopied(true);
+      showToast('success', `Copied ${PROFILE.email}`);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        setEmailCopied(false);
+        copyTimerRef.current = null;
+      }, 2400);
       return;
     }
 
-    soundEngine.playConfirm();
-    setEmailCopied(true);
+    showToast('error', `Copy blocked — email: ${PROFILE.email}`, 0);
+  }, [showToast]);
 
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
+  const handleSwirlInk = useCallback(() => {
+    if (prefersReducedMotion()) {
+      showToast('success', 'Reduced motion is active — showing calm daylight wash', 3000);
+      return;
     }
-    copyTimerRef.current = window.setTimeout(() => {
-      setEmailCopied(false);
-      copyTimerRef.current = null;
-    }, 2400);
-  }, []);
-
-  const handleInspectSystem = useCallback((system: FeaturedSystem) => {
-    setInspectedSystem(system);
-    setActiveSimulatorTrigger((prev) => ({
-      ...prev,
-      [system.simulatorId]: (prev[system.simulatorId] ?? 0) + 1,
-    }));
-  }, []);
-
-  const handleToggleSound = useCallback(() => {
-    const next = soundEngine.toggle();
-    setSoundEnabled(next);
-  }, []);
-
-  const handleOpenPalette = useCallback(() => {
-    setPaletteOpen(true);
-  }, []);
-
-  const handleClosePalette = useCallback(() => {
-    setPaletteOpen(false);
-  }, []);
-
-  const handleCloseDrawer = useCallback(() => {
-    setInspectedSystem(null);
-  }, []);
-
-  const handleExploreSystems = useCallback(() => {
-    handleNavigate('systems');
-  }, [handleNavigate]);
+    triggerFluidBloom();
+    showToast('success', 'Fluid ink swirled — move or click anywhere to play', 2400);
+  }, [showToast]);
 
   return (
-    <div className="min-h-screen bg-void text-bone">
+    <div className="relative min-h-screen bg-paper text-ink">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-full focus:border focus:border-signal focus:bg-void focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-bone"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-cobalt focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
       >
         Skip to main content
       </a>
 
-      <BootPreloader onComplete={handleBootComplete} />
-      <CustomCursor />
+      {/* Full-page interactive playable WebGL Fluid Ink background */}
+      <ErrorBoundary
+        fallback={
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 bg-paper"
+          />
+        }
+      >
+        <FluidInkCanvas />
+      </ErrorBoundary>
 
       <Navbar
-        onOpenPalette={handleOpenPalette}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
+        activeSection={activeSection}
         onNavigate={handleNavigate}
-        activeChapter={activeChapter}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onCopyEmail={() => {
+          void handleCopyEmail();
+        }}
       />
 
-      <ChapterRail
-        activeChapter={activeChapter}
-        onSelectChapter={handleNavigate}
-      />
-
-      <main
-        id="main-content"
-        data-boot-ready={bootReady ? 'true' : 'false'}
-        tabIndex={-1}
-        className="outline-none"
-      >
+      <main id="main-content" tabIndex={-1} className="relative z-10 outline-none">
         <HeroSection
-          onExploreSystems={handleExploreSystems}
-          onOpenPalette={handleOpenPalette}
+          onExploreWork={() => handleNavigate('work')}
+          onCopyEmail={() => {
+            void handleCopyEmail();
+          }}
+          onSwirlInk={handleSwirlInk}
+          emailCopied={emailCopied}
         />
-
-        <SystemsSection
-          onInspectSystem={handleInspectSystem}
-          activeSimulatorTrigger={activeSimulatorTrigger}
-        />
-
-        <MoreWorkSection />
-
-        <TimelineSection />
-
+        <WorkSection onInspectProject={setSelectedProject} />
+        <ImpactSection />
+        <ExperienceSection />
         <ContactSection
-          onCopyEmail={handleCopyEmail}
+          onCopyEmail={() => {
+            void handleCopyEmail();
+          }}
           emailCopied={emailCopied}
         />
       </main>
 
-      <SiteFooter onOpenPalette={handleOpenPalette} />
+      <SiteFooter />
 
       <CommandPalette
         isOpen={paletteOpen}
-        onClose={handleClosePalette}
+        onClose={() => setPaletteOpen(false)}
         onNavigate={handleNavigate}
-        onInspectSystem={handleInspectSystem}
-        onCopyEmail={handleCopyEmail}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
+        onInspectProject={setSelectedProject}
+        onCopyEmail={() => {
+          void handleCopyEmail();
+        }}
+        onSwirlInk={handleSwirlInk}
+        onNotify={(message) => showToast('success', message, 2600)}
       />
 
-      <CaseStudyDrawer system={inspectedSystem} onClose={handleCloseDrawer} />
+      <ProjectDrawer
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

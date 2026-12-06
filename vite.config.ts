@@ -12,20 +12,11 @@ export default defineConfig({
       output: {
         manualChunks(id: string) {
           const normalized = id.replace(/\\/g, '/');
-          if (!normalized.includes('/node_modules/')) {
-            return undefined;
-          }
-          if (normalized.includes('/node_modules/three/')) {
-            return 'three-vendor';
-          }
-          if (/\/node_modules\/(gsap|@gsap|lenis|motion)\//.test(normalized)) {
+          if (!normalized.includes('/node_modules/')) return undefined;
+          if (/\/node_modules\/(gsap|@gsap|lenis)\//.test(normalized)) {
             return 'motion-vendor';
           }
-          if (
-            /\/node_modules\/(react|react-dom|scheduler|lucide-react)\//.test(
-              normalized
-            )
-          ) {
+          if (/\/node_modules\/(react|react-dom|scheduler|lucide-react)\//.test(normalized)) {
             return 'react-vendor';
           }
           return undefined;

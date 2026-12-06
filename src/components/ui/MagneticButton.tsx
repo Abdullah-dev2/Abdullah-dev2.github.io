@@ -1,79 +1,40 @@
-import { useGSAP } from '@gsap/react';
+import { useRef, type ReactNode, type AnchorHTMLAttributes, type ButtonHTMLAttributes } from 'react';
 import gsap from 'gsap';
-import {
-  useRef,
-  type AnchorHTMLAttributes,
-  type ButtonHTMLAttributes,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
-import { soundEngine } from '../../lib/audio';
-import { prefersReducedMotion, registerMotionPlugins } from '../../lib/motion';
+import { useGSAP } from '@gsap/react';
+import { prefersReducedMotion } from '../../lib/motion';
 
-registerMotionPlugins();
+type Variant = 'primary' | 'secondary' | 'ghost';
 
-export type MagneticVariant = 'primary' | 'secondary' | 'ghost';
-
-export interface MagneticButtonProps {
-  as?: 'button' | 'a';
-  href?: string;
-  download?: boolean | string;
-  target?: string;
-  rel?: string;
-  type?: ButtonHTMLAttributes<HTMLButtonElement>['type'];
-  disabled?: boolean;
-  onClick?: (
-    event: MouseEvent<HTMLButtonElement> | MouseEvent<HTMLAnchorElement>
-  ) => void;
-  onMouseEnter?: (
-    event: MouseEvent<HTMLButtonElement> | MouseEvent<HTMLAnchorElement>
-  ) => void;
-  variant?: MagneticVariant;
-  cursorLabel?: string;
-  strength?: number;
+interface BaseProps {
+  variant?: Variant;
   className?: string;
   children: ReactNode;
-  id?: string;
-  title?: string;
-  'aria-label'?: string;
-  'aria-pressed'?: boolean;
-  'aria-current'?: AnchorHTMLAttributes<HTMLAnchorElement>['aria-current'];
 }
 
-const VARIANT_CLASSES: Record<MagneticVariant, string> = {
+type ButtonProps = BaseProps &
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'> & {
+    as?: 'button';
+  };
+
+type AnchorProps = BaseProps &
+  Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'className' | 'children'> & {
+    as: 'a';
+    href: string;
+  };
+
+export type MagneticButtonProps = ButtonProps | AnchorProps;
+
+const VARIANT_STYLES: Record<Variant, string> = {
   primary:
-    'border border-signal bg-signal text-void font-semibold hover:bg-[#ff7036] hover:border-[#ff7036]',
+    'bg-cobalt text-white border border-cobalt hover:bg-cobalt-bright hover:border-cobalt-bright shadow-[0_1px_2px_rgba(20,22,25,0.08),0_8px_20px_-8px_rgba(27,77,126,0.45)]',
   secondary:
-    'border border-[var(--border-strong)] bg-steel text-bone font-medium hover:border-signal/60 hover:bg-[#1c202a]',
+    'bg-white/90 text-ink border border-[var(--border-strong)] hover:border-cobalt/50 hover:bg-white shadow-[0_1px_2px_rgba(20,22,25,0.04)]',
   ghost:
-    'border border-[var(--border-hairline)] bg-transparent text-slate font-medium hover:text-bone hover:border-[var(--border-strong)] hover:bg-steel/70',
+    'bg-transparent text-ink-secondary border border-transparent hover:bg-tint/80 hover:text-ink',
 };
 
-/**
- * Tactile pointer-attracted CTA. Keeps the outer hit target stationary so edge
- * hover never flickers while translating only the inner `.magnetic-inner` layer.
- */
-export function MagneticButton({
-  as = 'button',
-  href,
-  download,
-  target,
-  rel,
-  type = 'button',
-  disabled = false,
-  onClick,
-  onMouseEnter,
-  variant = 'primary',
-  cursorLabel,
-  strength = 0.24,
-  className = '',
-  children,
-  id,
-  title,
-  'aria-label': ariaLabel,
-  'aria-pressed': ariaPressed,
-  'aria-current': ariaCurrent,
-}: MagneticButtonProps) {
+export function MagneticButton(props: MagneticButtonProps) {
+  const { variant = 'primary', className = '', children } = props;
   const outerRef = useRef<HTMLElement | null>(null);
   const innerRef = useRef<HTMLSpanElement | null>(null);
   const xToRef = useRef<gsap.QuickToFunc | null>(null);
@@ -82,121 +43,80 @@ export function MagneticButton({
   const { contextSafe } = useGSAP(
     () => {
       if (!innerRef.current || prefersReducedMotion()) return;
-      xToRef.current = gsap.quickTo(innerRef.current, 'x', {
-        duration: 0.3,
-        ease: 'power3.out',
-      });
-      yToRef.current = gsap.quickTo(innerRef.current, 'y', {
-        duration: 0.3,
-        ease: 'power3.out',
-      });
+      if (typeof window !== 'undefined' && !window.matchMedia('(pointer: fine)')?.matches) return;
+      xToRef.current = gsap.quickTo(innerRef.current, 'x', { duration: 0.35, ease: 'power3.out' });
+      yToRef.current = gsap.quickTo(innerRef.current, 'y', { duration: 0.35, ease: 'power3.out' });
     },
     { scope: outerRef }
   );
 
-  const handleMouseMove = contextSafe(
-    (event: MouseEvent<HTMLButtonElement> | MouseEvent<HTMLAnchorElement>) => {
-      if (disabled || prefersReducedMotion() || !outerRef.current) return;
-      if (
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        !window.matchMedia('(pointer: fine)').matches
-      ) {
-        return;
-      }
+  const handleMove = contextSafe((clientX: number, clientY: number) => {
+    const el = outerRef.current;
+    if (!el || !xToRef.current || !yToRef.current) return;
+    const rect = el.getBoundingClientRect();
+    const dx = ((clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 9;
+    const dy = ((clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 6;
+    xToRef.current(dx);
+    yToRef.current(dy);
+  });
 
-      const rect = outerRef.current.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-
-      const deltaX = (event.clientX - (rect.left + rect.width / 2)) * strength;
-      const deltaY = (event.clientY - (rect.top + rect.height / 2)) * strength;
-      const clampedX = Math.max(-10, Math.min(10, deltaX));
-      const clampedY = Math.max(-8, Math.min(8, deltaY));
-
-      xToRef.current?.(clampedX);
-      yToRef.current?.(clampedY);
-    }
-  );
-
-  const handleMouseLeave = contextSafe(() => {
+  const handleLeave = contextSafe(() => {
     xToRef.current?.(0);
     yToRef.current?.(0);
   });
 
-  const handleMouseEnter = (
-    event: MouseEvent<HTMLButtonElement> | MouseEvent<HTMLAnchorElement>
-  ) => {
-    if (!disabled) {
-      soundEngine.playTick();
-    }
-    onMouseEnter?.(event);
-  };
-
-  const baseClasses = [
-    'relative inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm leading-none',
-    'transition-colors duration-200 select-none',
-    'disabled:opacity-45 disabled:pointer-events-none',
-    VARIANT_CLASSES[variant],
+  const sharedClass = [
+    'group relative inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors duration-200 select-none',
+    VARIANT_STYLES[variant],
     className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  ].join(' ');
 
-  const innerContent = (
-    <span
-      ref={innerRef}
-      className="magnetic-inner pointer-events-none inline-flex items-center justify-center gap-2"
-    >
-      {children}
-    </span>
-  );
-
-  if (as === 'a') {
+  if (props.as === 'a') {
+    const { as: _as, variant: _v, className: _c, children: _ch, onMouseMove, onMouseLeave, ...rest } = props;
     return (
       <a
+        {...rest}
         ref={(node) => {
           outerRef.current = node;
         }}
-        id={id}
-        href={href}
-        download={download}
-        target={target}
-        rel={rel}
-        title={title}
-        aria-label={ariaLabel}
-        aria-current={ariaCurrent}
-        data-cursor={cursorLabel}
-        onClick={onClick}
-        onMouseEnter={handleMouseEnter}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        className={baseClasses}
+        className={sharedClass}
+        onMouseMove={(e) => {
+          handleMove(e.clientX, e.clientY);
+          onMouseMove?.(e);
+        }}
+        onMouseLeave={(e) => {
+          handleLeave();
+          onMouseLeave?.(e);
+        }}
       >
-        {innerContent}
+        <span ref={innerRef} className="inline-flex items-center gap-2">
+          {children}
+        </span>
       </a>
     );
   }
 
+  const { as: _as, variant: _v, className: _c, children: _ch, type = 'button', onMouseMove, onMouseLeave, ...rest } = props;
   return (
     <button
+      {...rest}
+      type={type}
       ref={(node) => {
         outerRef.current = node;
       }}
-      id={id}
-      type={type}
-      disabled={disabled}
-      title={title}
-      aria-label={ariaLabel}
-      aria-pressed={ariaPressed}
-      aria-current={ariaCurrent}
-      data-cursor={cursorLabel}
-      onClick={onClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className={baseClasses}
+      className={sharedClass}
+      onMouseMove={(e) => {
+        handleMove(e.clientX, e.clientY);
+        onMouseMove?.(e);
+      }}
+      onMouseLeave={(e) => {
+        handleLeave();
+        onMouseLeave?.(e);
+      }}
     >
-      {innerContent}
+      <span ref={innerRef} className="inline-flex items-center gap-2">
+        {children}
+      </span>
     </button>
   );
 }

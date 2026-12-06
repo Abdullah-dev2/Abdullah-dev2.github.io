@@ -1,317 +1,180 @@
-import { useGSAP } from '@gsap/react';
+import { useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowDownRight, Command } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { HeroFallbackSurface } from '../components/canvas/HeroFallbackSurface';
-import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { useGSAP } from '@gsap/react';
+import {
+  ArrowDownRight,
+  Check,
+  Copy,
+  Download,
+  Github,
+  Linkedin,
+  Sparkles,
+} from 'lucide-react';
+import { HERO_STATS, PROFILE } from '../data/portfolio';
+import { prefersReducedMotion } from '../lib/motion';
 import { MagneticButton } from '../components/ui/MagneticButton';
-import { METRICS, PROFILE, TECH_MARQUEE } from '../data/portfolio';
-import { soundEngine } from '../lib/audio';
-import { prefersReducedMotion, registerMotionPlugins } from '../lib/motion';
-import { canUseWebGL } from '../lib/webgl';
-
-registerMotionPlugins();
-
-const HeroShaderCanvas = lazy(
-  () => import('../components/canvas/HeroShaderCanvas')
-);
+import { triggerFluidBloom } from '../components/canvas/FluidInkCanvas';
 
 export interface HeroSectionProps {
-  onExploreSystems: () => void;
-  onOpenPalette: () => void;
+  onExploreWork: () => void;
+  onCopyEmail: () => void;
+  onSwirlInk?: () => void;
+  emailCopied?: boolean;
 }
 
-/**
- * Act 01 Hero Section: asymmetric Syne + Instrument Serif editorial composition
- * anchored over a reactive 3D GLSL simplex-noise topological field, paired with
- * a 4-metric tabular telemetry strip and scroll-velocity-reactive stack marquee.
- */
 export function HeroSection({
-  onExploreSystems,
-  onOpenPalette,
+  onExploreWork,
+  onCopyEmail,
+  onSwirlInk,
+  emailCopied = false,
 }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
-  const marqueeTweenRef = useRef<gsap.core.Tween | null>(null);
 
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
-    prefersReducedMotion()
-  );
-  const [webglSupported, setWebglSupported] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return;
-    }
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const handleChange = () => setReducedMotion(mq.matches);
-    handleChange();
-    mq.addEventListener?.('change', handleChange);
-    return () => {
-      mq.removeEventListener?.('change', handleChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setWebglSupported(false);
-      return;
-    }
-    setWebglSupported(canUseWebGL());
-  }, [reducedMotion]);
-
-  const { contextSafe } = useGSAP(
-    (_ctx, safe) => {
-      if (reducedMotion || prefersReducedMotion()) {
-        marqueeTweenRef.current = null;
-        return;
-      }
-
-      gsap.from('.hero-reveal', {
-        y: 22,
-        opacity: 0,
-        duration: 0.85,
-        stagger: 0.08,
-        ease: 'expo.out',
-        clearProps: 'transform,opacity',
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+      gsap.from('.hero-enter', {
+        y: 16,
+        duration: 0.65,
+        stagger: 0.06,
+        ease: 'power3.out',
+        clearProps: 'transform',
       });
-
-      const track = marqueeTrackRef.current;
-      if (!track) return;
-
-      const marqueeTween = gsap.to(track, {
-        xPercent: -50,
-        duration: 32,
-        ease: 'none',
-        repeat: -1,
-      });
-      marqueeTweenRef.current = marqueeTween;
-
-      let lastY = window.scrollY;
-      let lastTime = performance.now();
-      let decayTween: gsap.core.Tween | null = null;
-
-      const wrapSafe = safe ?? ((fn: () => void) => fn);
-      const handleScroll = wrapSafe(() => {
-        const now = performance.now();
-        const dy = Math.abs(window.scrollY - lastY);
-        const dt = Math.max(16, now - lastTime);
-        lastY = window.scrollY;
-        lastTime = now;
-
-        const speed = dy / dt;
-        const boost = Math.min(3.2, speed * 2.1);
-        if (boost > 0.04) {
-          marqueeTween.timeScale(1 + boost);
-          decayTween?.kill();
-          decayTween = gsap.to(marqueeTween, {
-            timeScale: 1,
-            duration: 0.7,
-            ease: 'power2.out',
-          });
-        }
-      });
-
-      window.addEventListener('scroll', handleScroll, { passive: true });
-      return () => {
-        window.removeEventListener('scroll', handleScroll);
-        decayTween?.kill();
-        marqueeTweenRef.current = null;
-      };
     },
-    { scope: sectionRef, dependencies: [reducedMotion], revertOnUpdate: true }
+    { scope: sectionRef }
   );
-
-  const handleMarqueeEnter = contextSafe(() => {
-    if (reducedMotion || !marqueeTweenRef.current) return;
-    gsap.to(marqueeTweenRef.current, {
-      timeScale: 0.35,
-      duration: 0.3,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    });
-  });
-
-  const handleMarqueeLeave = contextSafe(() => {
-    if (reducedMotion || !marqueeTweenRef.current) return;
-    gsap.to(marqueeTweenRef.current, {
-      timeScale: 1,
-      duration: 0.45,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    });
-  });
-
-  const showWebGL = webglSupported && !reducedMotion;
 
   return (
     <section
       id="hero"
       ref={sectionRef}
       aria-label="Introduction"
-      className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-void pt-24 sm:pt-28 lg:pt-32"
+      className="relative z-10 pt-24 pb-12 sm:pt-28 sm:pb-14 lg:pt-32 lg:pb-16"
     >
-      {showWebGL ? (
-        <ErrorBoundary fallback={<HeroFallbackSurface />}>
-          <Suspense fallback={<HeroFallbackSurface />}>
-            <HeroShaderCanvas />
-          </Suspense>
-        </ErrorBoundary>
-      ) : (
-        <HeroFallbackSurface />
-      )}
-
-      {/* Subtle directional vignette grounding bottom telemetry & keeping left copy high-contrast */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-void/40 via-transparent to-void/90"
-      />
-
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pb-10 sm:px-6 lg:px-8 lg:pr-36">
-        <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-9">
-            <h1 className="hero-reveal font-display text-[clamp(2.05rem,8.2vw,5.65rem)] font-extrabold leading-[0.94] tracking-[-0.03em] text-bone">
-              <span className="block">{PROFILE.heroHeadlinePrefix}</span>{' '}
-              <span className="block">
-                <em className="font-serif text-[1.08em] font-normal italic tracking-[-0.015em] text-signal">
-                  {PROFILE.heroHeadlineAccent}
-                </em>{' '}
-                <span>{PROFILE.heroHeadlineSuffix}</span>
-              </span>
-            </h1>
-
-            <p className="hero-reveal mt-6 max-w-[62ch] text-base leading-relaxed text-slate sm:text-lg">
-              {PROFILE.heroSubheadline}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left: Instant HR-friendly positioning */}
+          <div className="lg:col-span-7">
+            <p className="hero-enter inline-flex items-center gap-2 text-sm font-medium text-ink-secondary">
+              <span
+                aria-hidden="true"
+                className="pulse-availability h-2 w-2 shrink-0 rounded-full bg-emerald"
+              />
+              <span>{PROFILE.availability}</span>
             </p>
 
-            <div className="hero-reveal mt-8 flex flex-wrap items-center gap-3.5">
-              <MagneticButton
-                variant="primary"
-                cursorLabel="SYSTEMS"
-                onClick={() => {
-                  soundEngine.playTick();
-                  onExploreSystems();
-                }}
-                className="h-11 px-6 text-sm"
-              >
-                <span>Explore Systems</span>
+            <h1 className="hero-enter mt-5 text-balance font-display text-[clamp(2.4rem,5.4vw,4.45rem)] font-extrabold leading-[1.03] tracking-[-0.03em] text-ink">
+              {PROFILE.headline}
+            </h1>
+
+            <p className="hero-enter mt-6 max-w-[49ch] text-pretty text-base leading-relaxed text-ink-secondary sm:text-lg">
+              {PROFILE.summary}
+            </p>
+
+            <div className="hero-enter mt-8 flex flex-wrap items-center gap-3">
+              <MagneticButton variant="primary" onClick={onExploreWork}>
+                <span>View selected work</span>
                 <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
               </MagneticButton>
 
               <MagneticButton
+                as="a"
+                href={PROFILE.resumePath}
+                download="Abdullah-Hussien-CV.pdf"
                 variant="secondary"
-                cursorLabel="PALETTE"
-                onClick={() => {
-                  soundEngine.playTick();
-                  onOpenPalette();
-                }}
-                className="h-11 px-5 text-sm"
               >
-                <Command className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
-                <span>Command Palette</span>
-                <kbd className="ml-1 rounded border border-[var(--border-strong)] bg-void/75 px-1.5 py-0.5 font-mono text-[11px] text-slate tabular-nums">
-                  ⌘K
-                </kbd>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                <span>Download resume</span>
               </MagneticButton>
+            </div>
+
+            {/* Direct 1-click recruiter links above the fold */}
+            <div className="hero-enter mt-7 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm text-ink-secondary">
+              <a
+                href={PROFILE.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-cobalt hover:underline"
+              >
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
+                <span>LinkedIn</span>
+              </a>
+
+              <a
+                href={PROFILE.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-cobalt hover:underline"
+              >
+                <Github className="h-4 w-4" aria-hidden="true" />
+                <span>GitHub</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={onCopyEmail}
+                className="inline-flex items-center gap-1.5 rounded-md font-medium transition-colors hover:text-cobalt hover:underline"
+              >
+                {emailCopied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span className="break-all sm:break-normal">{PROFILE.email}</span>
+              </button>
             </div>
           </div>
 
-          <aside
-            aria-label="Current role and domain"
-            className="hero-reveal flex flex-col gap-1.5 border-l border-[var(--border-hairline)] pl-4 lg:col-span-3 lg:items-end lg:border-l-0 lg:border-r lg:pl-0 lg:pr-4 lg:text-right"
-          >
-            <p className="text-sm font-medium text-bone">{PROFILE.role}</p>
-            <p className="font-mono text-xs text-slate tabular-nums">
-              {PROFILE.organization} · {PROFILE.location}
-            </p>
-            <p className="mt-1 inline-flex items-center gap-2 font-mono text-[11px] tracking-wider text-slate">
-              <span
-                aria-hidden="true"
-                className="pulse-telemetry h-1.5 w-1.5 rounded-full bg-telemetry"
-              />
-              <span>{PROFILE.domain}</span>
-            </p>
-          </aside>
-        </div>
-      </div>
-
-      <div className="relative z-10 w-full">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 lg:pr-36">
-          <dl className="hero-reveal grid grid-cols-1 border-t border-[var(--border-hairline)] sm:grid-cols-2 lg:grid-cols-4">
-            {METRICS.map((metric) => (
-              <div
-                key={metric.id}
-                className="border-b border-[var(--border-hairline)] py-4 last:border-b-0 sm:max-lg:odd:border-r sm:max-lg:odd:pr-6 sm:max-lg:even:pl-6 sm:max-lg:[&:nth-last-child(-n+2)]:border-b-0 lg:border-b-0 lg:border-r lg:px-5 lg:py-5 lg:first:pl-0 lg:last:border-r-0 lg:last:pr-0"
-              >
-                <dt className="font-mono text-xs font-medium tracking-wide text-slate">
-                  {metric.label}
-                </dt>
-                <dd className="mt-1.5 font-mono text-2xl font-semibold tracking-tight text-bone tabular-nums sm:text-[1.75rem]">
-                  {metric.value}
-                </dd>
-                <dd className="mt-1 text-xs leading-snug text-slate/90">
-                  {metric.detail}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <div
-          aria-label="Core engineering stack"
-          onMouseEnter={handleMarqueeEnter}
-          onMouseLeave={handleMarqueeLeave}
-          className="border-t border-[var(--border-hairline)] bg-void/75 py-3.5 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
-        >
-          <div
-            ref={marqueeTrackRef}
-            data-testid="hero-marquee-track"
-            className={
-              reducedMotion
-                ? 'mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 sm:px-6'
-                : 'flex w-max items-center will-change-transform'
-            }
-          >
-            <ul
-              className={
-                reducedMotion
-                  ? 'flex flex-wrap items-center justify-center gap-x-6 gap-y-2'
-                  : 'flex shrink-0 items-center'
-              }
-            >
-              {TECH_MARQUEE.map((item) => (
-                <li
-                  key={item}
-                  className={
-                    reducedMotion
-                      ? 'inline-flex items-center gap-2 font-mono text-xs tracking-[0.14em] text-slate'
-                      : 'inline-flex items-center gap-4 px-4 font-mono text-xs tracking-[0.14em] text-slate'
-                  }
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-1 w-1 rounded-full bg-signal/80"
+          {/* Right: Real editorial daylight portrait */}
+          <div className="hero-enter lg:col-span-5">
+            <figure className="mx-auto max-w-sm lg:ml-auto lg:mr-0">
+              <div className="portrait-frame overflow-hidden rounded-2xl border border-white/80 bg-white p-1.5">
+                <picture>
+                  <source srcSet={PROFILE.portraitWebp} type="image/webp" />
+                  <img
+                    src={PROFILE.portraitFallback}
+                    alt={PROFILE.portraitAlt}
+                    width={960}
+                    height={960}
+                    loading="eager"
+                    decoding="async"
+                    className="aspect-[4/4.3] w-full rounded-xl object-cover object-top"
                   />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-
-            {!reducedMotion ? (
-              <ul aria-hidden="true" className="flex shrink-0 items-center">
-                {TECH_MARQUEE.map((item) => (
-                  <li
-                    key={`dup-${item}`}
-                    className="inline-flex items-center gap-4 px-4 font-mono text-xs tracking-[0.14em] text-slate"
-                  >
-                    <span className="h-1 w-1 rounded-full bg-signal/80" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+                </picture>
+              </div>
+              <figcaption className="mt-3 flex items-center justify-between gap-3 px-1 text-xs text-ink-muted">
+                <span>AI Engineer · Adwat</span>
+                <button
+                  type="button"
+                  onClick={() => (onSwirlInk ? onSwirlInk() : triggerFluidBloom())}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-white/80 px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:border-cobalt/40 hover:text-cobalt"
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <span>Swirl background</span>
+                </button>
+              </figcaption>
+            </figure>
           </div>
         </div>
+
+        {/* Verified outcome-first strip (4 real CV metrics) */}
+        <dl className="hero-enter mt-10 grid grid-cols-2 divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] bg-white/62 backdrop-blur-sm sm:mt-12 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          {HERO_STATS.map((stat, idx) => (
+            <div
+              key={stat.label}
+              className={[
+                'px-4 py-5 sm:px-6',
+                idx % 2 === 1 ? 'border-l border-[var(--border-hairline)] lg:border-l' : '',
+              ].join(' ')}
+            >
+              <dt className="text-xs font-medium text-ink-muted">{stat.label}</dt>
+              <dd className="mt-1.5 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink sm:text-3xl">
+                {stat.value}
+              </dd>
+              <dd className="mt-1 text-xs text-ink-secondary">{stat.detail}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );

@@ -1,456 +1,343 @@
-import { useGSAP } from '@gsap/react';
-import gsap from 'gsap';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDownToLine,
   ArrowUpRight,
   Compass,
   Copy,
-  Cpu,
+  Download,
+  FolderGit2,
   Search,
-  Volume2,
-  VolumeX,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react';
-import {
-  CHAPTERS,
-  FEATURED_SYSTEMS,
-  LAB_PROJECTS,
+  NAV_ITEMS,
   PROFILE,
-  type ChapterId,
-  type FeaturedSystem,
+  PROJECTS,
+  type PortfolioProject,
+  type SectionId,
 } from '../../data/portfolio';
-import { soundEngine } from '../../lib/audio';
-import { prefersReducedMotion, registerMotionPlugins } from '../../lib/motion';
 import { trapFocusOnTab } from './modalFocus';
-
-registerMotionPlugins();
 
 export interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigate: (chapter: ChapterId) => void;
-  onInspectSystem: (system: FeaturedSystem) => void;
+  onNavigate: (section: SectionId) => void;
+  onInspectProject: (project: PortfolioProject) => void;
   onCopyEmail: () => void;
-  soundEnabled: boolean;
-  onToggleSound: () => void;
+  onSwirlInk: () => void;
+  onNotify?: (message: string) => void;
 }
 
-type CommandGroup = 'Systems' | 'Chapters' | 'Links & Actions';
+type CommandGroup = 'Sections' | 'Projects' | 'Actions';
 
-interface CommandEntry {
+interface PaletteItem {
   id: string;
   group: CommandGroup;
-  title: string;
-  subtitle: string;
-  badge: string;
+  label: string;
+  hint: string;
   keywords: string;
-  icon: 'system' | 'chapter' | 'external' | 'copy' | 'download' | 'sound';
-  run: () => void;
+  external?: boolean;
+  onSelect: () => void;
 }
 
-function scoreFuzzyMatch(query: string, entry: CommandEntry): number {
-  const q = query.trim().toLowerCase();
-  if (!q) return 100;
+const GROUP_ORDER: CommandGroup[] = ['Sections', 'Projects', 'Actions'];
 
-  const title = entry.title.toLowerCase();
-  const subtitle = entry.subtitle.toLowerCase();
-  const haystack = `${title} ${subtitle} ${entry.keywords.toLowerCase()}`;
-
-  if (title.startsWith(q)) return 400;
-  if (title.includes(q)) return 300;
-  if (haystack.includes(q)) return 200;
-
-  // Ordered subsequence fuzzy match
-  let qi = 0;
-  for (let i = 0; i < haystack.length && qi < q.length; i += 1) {
-    if (haystack[i] === q[qi]) {
-      qi += 1;
-    }
-  }
-  return qi === q.length ? 100 : 0;
-}
-
-function triggerResumeDownload(): void {
-  const anchor = document.createElement('a');
-  anchor.href = PROFILE.resumePath;
-  anchor.download = 'Abdullah_Hussien_Resume.pdf';
-  anchor.rel = 'noopener noreferrer';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-}
-
-function openExternalUrl(url: string): void {
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-/**
- * Global keyboard-first command launcher (`⌘K` / `Ctrl+K`) with fuzzy filtering
- * across all 4 Featured Systems, 5 Chapters, public live links, and utility actions.
- */
 export function CommandPalette({
   isOpen,
   onClose,
   onNavigate,
-  onInspectSystem,
+  onInspectProject,
   onCopyEmail,
-  soundEnabled,
-  onToggleSound,
+  onSwirlInk,
+  onNotify,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
-  const panelRef = useRef<HTMLDivElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   onCloseRef.current = onClose;
 
-  const commands = useMemo<CommandEntry[]>(() => {
-    const anibotLiveUrl =
-      LAB_PROJECTS.find((p) => p.id === 'anibot')?.liveUrl ??
-      'https://huggingface.co/spaces/Orsted0/Anime-recommender';
+  const items = useMemo<PaletteItem[]>(() => {
+    const sections: PaletteItem[] = [
+      {
+        id: 'sec-hero',
+        group: 'Sections',
+        label: 'Top / Introduction',
+        hint: 'Hero',
+        keywords: 'top hero intro home about abdullah',
+        onSelect: () => onNavigate('hero'),
+      },
+      ...NAV_ITEMS.map((item) => ({
+        id: `sec-${item.id}`,
+        group: 'Sections' as const,
+        label: item.label,
+        hint: `#${item.id}`,
+        keywords: `${item.label.toLowerCase()} ${item.id}`,
+        onSelect: () => onNavigate(item.id),
+      })),
+    ];
 
-    const systemCommands: CommandEntry[] = FEATURED_SYSTEMS.map((sys) => ({
-      id: `sys-${sys.id}`,
-      group: 'Systems',
-      title: sys.title,
-      subtitle: sys.subtitle,
-      badge: `${sys.index} · Dossier`,
-      keywords: `${sys.organization} ${sys.stack.join(' ')} ${sys.badge}`,
-      icon: 'system',
-      run: () => {
-        soundEngine.playTick();
-        onInspectSystem(sys);
-        onCloseRef.current();
+    const projects: PaletteItem[] = PROJECTS.map((project) => ({
+      id: `proj-${project.id}`,
+      group: 'Projects',
+      label: project.title,
+      hint: project.kind,
+      keywords: `${project.title} ${project.subtitle} ${project.stack.join(' ')}`.toLowerCase(),
+      onSelect: () => {
+        onNavigate('work');
+        onInspectProject(project);
       },
     }));
 
-    const chapterCommands: CommandEntry[] = CHAPTERS.map((ch) => ({
-      id: `ch-${ch.id}`,
-      group: 'Chapters',
-      title: `${ch.code} ${ch.label}`,
-      subtitle: `Jump to ${ch.label.toLowerCase()} section`,
-      badge: 'Chapter',
-      keywords: `section navigate jump ${ch.id}`,
-      icon: 'chapter',
-      run: () => {
-        soundEngine.playTick();
-        onNavigate(ch.id);
-        onCloseRef.current();
-      },
-    }));
-
-    const utilityCommands: CommandEntry[] = [
+    const actions: PaletteItem[] = [
       {
-        id: 'link-anibot-hf',
-        group: 'Links & Actions',
-        title: 'AniBot — Hugging Face Live Space',
-        subtitle: 'Open live LangGraph anime recommender demo',
-        badge: 'Live Space',
-        keywords: 'anibot huggingface hf space live demo open source',
-        icon: 'external',
-        run: () => {
-          soundEngine.playTick();
-          openExternalUrl(anibotLiveUrl);
-          onCloseRef.current();
+        id: 'act-resume',
+        group: 'Actions',
+        label: 'Download resume (PDF)',
+        hint: '2-page CV',
+        keywords: 'resume cv pdf download hire',
+        onSelect: () => {
+          const link = document.createElement('a');
+          link.href = PROFILE.resumePath;
+          link.download = 'Abdullah-Hussien-CV.pdf';
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          onNotify?.('Downloading resume PDF...');
         },
       },
       {
-        id: 'link-github',
-        group: 'Links & Actions',
-        title: 'GitHub — Abdullah-dev2',
-        subtitle: PROFILE.githubUrl,
-        badge: 'External',
-        keywords: 'github open source repositories profile',
-        icon: 'external',
-        run: () => {
-          soundEngine.playTick();
-          openExternalUrl(PROFILE.githubUrl);
-          onCloseRef.current();
-        },
+        id: 'act-copy-email',
+        group: 'Actions',
+        label: 'Copy email address',
+        hint: PROFILE.email,
+        keywords: 'email copy contact mail reach',
+        onSelect: onCopyEmail,
       },
       {
-        id: 'link-linkedin',
-        group: 'Links & Actions',
-        title: 'LinkedIn — Abdullah Hussien',
-        subtitle: 'Connect on LinkedIn',
-        badge: 'External',
-        keywords: 'linkedin profile network career',
-        icon: 'external',
-        run: () => {
-          soundEngine.playTick();
-          openExternalUrl(PROFILE.linkedinUrl);
-          onCloseRef.current();
-        },
+        id: 'act-swirl',
+        group: 'Actions',
+        label: 'Swirl background ink',
+        hint: 'Interactive canvas',
+        keywords: 'fluid ink swirl ripple canvas play',
+        onSelect: onSwirlInk,
       },
       {
-        id: 'action-copy-email',
-        group: 'Links & Actions',
-        title: 'Copy Email',
-        subtitle: PROFILE.email,
-        badge: 'Clipboard',
-        keywords: 'copy email mail address contact',
-        icon: 'copy',
-        run: () => {
-          soundEngine.playConfirm();
-          onCopyEmail();
-          onCloseRef.current();
-        },
+        id: 'act-github',
+        group: 'Actions',
+        label: 'Open GitHub profile',
+        hint: `@${PROFILE.githubHandle}`,
+        keywords: 'github code repos open source',
+        external: true,
+        onSelect: () => window.open(PROFILE.githubUrl, '_blank', 'noopener,noreferrer'),
       },
       {
-        id: 'action-download-resume',
-        group: 'Links & Actions',
-        title: 'Download Resume',
-        subtitle: 'PDF curriculum vitae (/resume.pdf)',
-        badge: 'PDF',
-        keywords: 'download resume cv pdf',
-        icon: 'download',
-        run: () => {
-          soundEngine.playConfirm();
-          triggerResumeDownload();
-          onCloseRef.current();
-        },
-      },
-      {
-        id: 'action-toggle-sound',
-        group: 'Links & Actions',
-        title: 'Toggle Sound',
-        subtitle: soundEnabled ? 'Currently enabled (mute)' : 'Currently muted (enable)',
-        badge: soundEnabled ? 'On' : 'Off',
-        keywords: 'toggle sound audio synth mute unmute',
-        icon: 'sound',
-        run: () => {
-          onToggleSound();
-          onCloseRef.current();
-        },
+        id: 'act-linkedin',
+        group: 'Actions',
+        label: 'Open LinkedIn profile',
+        hint: 'Connect',
+        keywords: 'linkedin profile network recruiter',
+        external: true,
+        onSelect: () => window.open(PROFILE.linkedinUrl, '_blank', 'noopener,noreferrer'),
       },
     ];
 
-    return [...systemCommands, ...chapterCommands, ...utilityCommands];
-  }, [onCopyEmail, onInspectSystem, onNavigate, onToggleSound, soundEnabled]);
+    return [...sections, ...projects, ...actions];
+  }, [onCopyEmail, onInspectProject, onNavigate, onNotify, onSwirlInk]);
 
   const filtered = useMemo(() => {
-    if (!query.trim()) return commands;
-    return commands
-      .map((entry) => ({ entry, score: scoreFuzzyMatch(query, entry) }))
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .map((item) => item.entry);
-  }, [commands, query]);
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.hint.toLowerCase().includes(q) ||
+        item.keywords.includes(q)
+    );
+  }, [items, query]);
+
+  const grouped = useMemo(() => {
+    const result: { group: CommandGroup; entries: { item: PaletteItem; flatIndex: number }[] }[] = [];
+    let flatIndex = 0;
+    for (const group of GROUP_ORDER) {
+      const matches = filtered.filter((item) => item.group === group);
+      if (matches.length > 0) {
+        result.push({
+          group,
+          entries: matches.map((item) => ({ item, flatIndex: flatIndex++ })),
+        });
+      }
+    }
+    return result;
+  }, [filtered]);
 
   useEffect(() => {
     if (!isOpen) return;
-
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     setQuery('');
     setActiveIndex(0);
+    const frameId = window.requestAnimationFrame(() => inputRef.current?.focus());
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    const focusTimer = window.setTimeout(() => {
-      inputRef.current?.focus();
-    }, 0);
-
-    const handleGlobalKey = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopImmediatePropagation();
         onCloseRef.current();
         return;
       }
-      if (event.key === 'Tab') {
-        event.stopImmediatePropagation();
-        trapFocusOnTab(event, panelRef.current);
+      if (event.key === 'Tab' && dialogRef.current) {
+        trapFocusOnTab(event, dialogRef.current);
       }
     };
 
-    window.addEventListener('keydown', handleGlobalKey, true);
-
+    window.addEventListener('keydown', handleKeyDown, true);
     return () => {
-      window.clearTimeout(focusTimer);
-      window.removeEventListener('keydown', handleGlobalKey, true);
-      document.body.style.overflow = prevOverflow;
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('keydown', handleKeyDown, true);
       previousFocusRef.current?.focus?.();
     };
   }, [isOpen]);
 
   useEffect(() => {
-    const el = itemRefs.current[activeIndex];
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ block: 'nearest' });
-    }
-  }, [activeIndex]);
+    setActiveIndex((prev) => (filtered.length === 0 ? 0 : Math.min(prev, filtered.length - 1)));
+  }, [filtered.length]);
 
-  useGSAP(
-    () => {
-      if (!isOpen || !panelRef.current || prefersReducedMotion()) return;
-      gsap.fromTo(
-        panelRef.current,
-        { opacity: 0, y: 10, scale: 0.985 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.22, ease: 'expo.out' }
-      );
-    },
-    { scope: panelRef, dependencies: [isOpen] }
-  );
+  if (!isOpen) return null;
 
-  if (!isOpen) {
-    return null;
-  }
+  const flatOrdered = grouped.flatMap((g) => g.entries.map((e) => e.item));
 
-  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+  const executeItem = (item: PaletteItem) => {
+    onCloseRef.current();
+    item.onSelect();
+  };
+
+  const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (flatOrdered.length === 0) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      if (filtered.length > 0) {
-        setActiveIndex((prev) => (prev + 1) % filtered.length);
-      }
+      setActiveIndex((prev) => (prev + 1) % flatOrdered.length);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      if (filtered.length > 0) {
-        setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
-      }
+      setActiveIndex((prev) => (prev - 1 + flatOrdered.length) % flatOrdered.length);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const chosen = filtered[activeIndex];
-      if (chosen) {
-        chosen.run();
-      }
+      const picked = flatOrdered[activeIndex];
+      if (picked) executeItem(picked);
     }
   };
 
-  const renderIcon = (icon: CommandEntry['icon']) => {
-    switch (icon) {
-      case 'system':
-        return <Cpu className="h-4 w-4 text-signal" aria-hidden="true" />;
-      case 'chapter':
-        return <Compass className="h-4 w-4 text-slate" aria-hidden="true" />;
-      case 'external':
-        return <ArrowUpRight className="h-4 w-4 text-slate" aria-hidden="true" />;
-      case 'copy':
-        return <Copy className="h-4 w-4 text-telemetry" aria-hidden="true" />;
-      case 'download':
-        return <ArrowDownToLine className="h-4 w-4 text-signal" aria-hidden="true" />;
-      case 'sound':
-        return soundEnabled ? (
-          <Volume2 className="h-4 w-4 text-telemetry" aria-hidden="true" />
-        ) : (
-          <VolumeX className="h-4 w-4 text-slate" aria-hidden="true" />
-        );
-    }
+  const renderIcon = (item: PaletteItem) => {
+    if (item.group === 'Sections') return <Compass className="h-4 w-4 text-ink-muted" aria-hidden="true" />;
+    if (item.group === 'Projects') return <FolderGit2 className="h-4 w-4 text-cobalt" aria-hidden="true" />;
+    if (item.id === 'act-resume') return <Download className="h-4 w-4 text-cobalt" aria-hidden="true" />;
+    if (item.id === 'act-copy-email') return <Copy className="h-4 w-4 text-ink-muted" aria-hidden="true" />;
+    if (item.id === 'act-swirl') return <Sparkles className="h-4 w-4 text-cobalt" aria-hidden="true" />;
+    return <ArrowUpRight className="h-4 w-4 text-ink-muted" aria-hidden="true" />;
   };
 
   return (
-    <div className="fixed inset-0 z-[55] flex items-start justify-center px-4 pt-16 sm:pt-24">
+    <div
+      className="fixed inset-0 z-[55] flex items-start justify-center bg-ink/30 px-4 pt-20 backdrop-blur-sm sm:pt-28"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCloseRef.current();
+      }}
+    >
       <div
-        data-testid="command-palette-backdrop"
-        onClick={onClose}
-        aria-hidden="true"
-        className="fixed inset-0 bg-[#07080A]/80 backdrop-blur-sm"
-      />
-
-      <div
-        ref={panelRef}
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Command palette"
-        className="relative z-10 w-full max-w-2xl overflow-hidden rounded-[14px] border border-[var(--border-strong)] bg-plate"
+        aria-label="Quick navigation"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-white shadow-[0_24px_64px_-16px_rgba(20,22,25,0.28)]"
       >
         <div className="flex items-center gap-3 border-b border-[var(--border-hairline)] px-4 py-3.5">
-          <Search className="h-4 w-4 shrink-0 text-signal" aria-hidden="true" />
+          <Search className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-autocomplete="list"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Jump to a system, chapter, or action..."
-            aria-label="Search commands"
+            placeholder="Jump to a project, section, or action..."
+            aria-label="Search portfolio commands"
+            aria-controls="command-palette-list"
             aria-activedescendant={
-              filtered[activeIndex] ? `cmd-option-${filtered[activeIndex].id}` : undefined
+              flatOrdered[activeIndex] ? `cmd-opt-${flatOrdered[activeIndex].id}` : undefined
             }
-            className="w-full bg-transparent text-sm text-bone placeholder:text-slate focus:outline-none"
+            className="w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
           />
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close command palette"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] text-slate transition-colors hover:border-[var(--border-strong)] hover:text-bone"
+            onClick={() => onCloseRef.current()}
+            aria-label="Close quick navigation"
+            className="-my-2 -mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-tint hover:text-ink sm:my-0 sm:mr-0 sm:h-8 sm:w-8"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         <div
+          id="command-palette-list"
           role="listbox"
           aria-label="Available commands"
-          className="max-h-[60vh] overflow-y-auto p-2"
+          className="max-h-80 overflow-y-auto p-2"
         >
-          {filtered.length === 0 ? (
-            <div className="px-4 py-10 text-center">
-              <p className="text-sm text-bone">No matching commands found.</p>
-              <p className="mt-1 text-xs text-slate">
-                Try searching for Council, Adwat, Fit-Out, GoCare, AniBot, or Copy Email.
-              </p>
-            </div>
+          {grouped.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-ink-muted">
+              No matching results for &ldquo;{query}&rdquo;. Try &ldquo;SeaZera&rdquo;, &ldquo;Resume&rdquo;, or &ldquo;Email&rdquo;.
+            </p>
           ) : (
-            <div className="space-y-1">
-              {filtered.map((entry, idx) => {
-                const isSelected = idx === activeIndex;
-                return (
-                  <button
-                    key={entry.id}
-                    id={`cmd-option-${entry.id}`}
-                    ref={(node) => {
-                      itemRefs.current[idx] = node;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={entry.run}
-                    className={[
-                      'flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors',
-                      isSelected
-                        ? 'border-[var(--border-active)] bg-steel text-bone'
-                        : 'border-transparent text-slate hover:bg-steel/50 hover:text-bone',
-                    ].join(' ')}
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-void">
-                        {renderIcon(entry.icon)}
+            grouped.map(({ group, entries }) => (
+              <div key={group} className="mb-2 last:mb-0">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold text-ink-muted">
+                  {group}
+                </p>
+                {entries.map(({ item, flatIndex }) => {
+                  const selected = flatIndex === activeIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      id={`cmd-opt-${item.id}`}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={selected}
+                      onMouseEnter={() => setActiveIndex(flatIndex)}
+                      onClick={() => executeItem(item)}
+                      className={[
+                        'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors',
+                        selected
+                          ? 'bg-cobalt-soft text-cobalt'
+                          : 'text-ink hover:bg-tint',
+                      ].join(' ')}
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-2.5">
+                        {renderIcon(item)}
+                        <span className="truncate font-medium">{item.label}</span>
                       </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-bone">
-                          {entry.title}
-                        </p>
-                        <p className="truncate text-xs text-slate">{entry.subtitle}</p>
-                      </div>
-                    </div>
-
-                    <span className="shrink-0 rounded-full border border-[var(--border-hairline)] bg-void px-2.5 py-0.5 font-mono text-[11px] tabular-nums text-slate">
-                      {entry.badge}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                      <span className="shrink-0 text-xs text-ink-muted">
+                        {item.hint}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-void/60 px-4 py-2 font-mono text-[11px] text-slate">
-          <span>↑↓ Navigate · ↵ Select</span>
-          <span>Esc Close</span>
+        <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-paper px-4 py-2.5 text-xs text-ink-muted">
+          <span>Use arrows and Enter to navigate</span>
+          <span>Esc to close</span>
         </div>
       </div>
     </div>

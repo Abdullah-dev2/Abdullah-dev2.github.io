@@ -175,16 +175,35 @@ describe('SeazeraSplitLens', () => {
     fireEvent.mouseUp(stage, { clientX: 200 });
     expect(slider).toHaveValue('40');
 
-    // Pointer event path also updates split cleanly
-    fireEvent(
-      stage,
-      new MouseEvent('pointerdown', { bubbles: true, clientX: 250 })
+    // Pointer-captured drag survives mouseLeave near stage edges until pointerup
+    const pointerDownEvt = Object.assign(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 250 }),
+      { pointerId: 1 }
     );
-    fireEvent(
-      stage,
-      new MouseEvent('pointerup', { bubbles: true, clientX: 250 })
-    );
+    fireEvent(stage, pointerDownEvt);
     expect(slider).toHaveValue('50');
+
+    fireEvent.mouseLeave(stage);
+
+    const pointerMoveOutEvt = Object.assign(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 450 }),
+      { pointerId: 1 }
+    );
+    fireEvent(stage, pointerMoveOutEvt);
+    expect(slider).toHaveValue('90');
+
+    const pointerUpEvt = Object.assign(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 450 }),
+      { pointerId: 1 }
+    );
+    fireEvent(stage, pointerUpEvt);
+
+    const postReleaseMoveEvt = Object.assign(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 100 }),
+      { pointerId: 1 }
+    );
+    fireEvent(stage, postReleaseMoveEvt);
+    expect(slider).toHaveValue('90');
 
     // Initial U-Net (TF/Keras) telemetry & polygon geometry
     expect(

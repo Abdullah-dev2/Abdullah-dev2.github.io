@@ -11,7 +11,6 @@ import {
   type SeazeraModelPreset,
 } from '../../data/portfolio';
 import { soundEngine } from '../../lib/audio';
-import { prefersReducedMotion } from '../../lib/motion';
 
 export interface SeazeraSplitLensProps {
   embedded?: boolean;
@@ -130,8 +129,14 @@ export function SeazeraSplitLens({ embedded = false }: SeazeraSplitLensProps) {
   };
 
   const handleMouseUp = () => {
+    if (activePointerIdRef.current !== null) return;
     isDraggingRef.current = false;
-    activePointerIdRef.current = null;
+    setIsDragging(false);
+  };
+
+  const handleMouseLeave = () => {
+    if (activePointerIdRef.current !== null) return;
+    isDraggingRef.current = false;
     setIsDragging(false);
   };
 
@@ -257,7 +262,7 @@ export function SeazeraSplitLens({ embedded = false }: SeazeraSplitLensProps) {
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
+            onMouseLeave={handleMouseLeave}
             className="relative overflow-hidden rounded-[10px] border border-[var(--border-hairline)] bg-void/90 touch-none select-none cursor-ew-resize"
           >
             <svg
@@ -669,10 +674,7 @@ export function SeazeraSplitLens({ embedded = false }: SeazeraSplitLensProps) {
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-steel">
                       <div
                         className={[
-                          'h-full rounded-full',
-                          prefersReducedMotion()
-                            ? ''
-                            : 'transition-[width] duration-300 ease-out',
+                          'h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none',
                           isTop
                             ? 'bg-signal'
                             : cls.severity === 'healthy'

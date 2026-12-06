@@ -104,6 +104,31 @@ export function MoreWorkSection() {
 
   const gridRef = useRef<HTMLDivElement | null>(null);
   const flipStateRef = useRef<ReturnType<typeof Flip.getState> | null>(null);
+  const flipTimelineRef = useRef<gsap.core.Timeline | null>(null);
+
+  const clearActiveFlipTimeline = (snapToEnd: boolean) => {
+    const activeTimeline = flipTimelineRef.current;
+    if (!activeTimeline) return;
+    flipTimelineRef.current = null;
+    try {
+      if (snapToEnd) {
+        activeTimeline.progress(1);
+      }
+      activeTimeline.kill();
+    } catch {
+      try {
+        activeTimeline.kill();
+      } catch {
+        // Safe fallback in test environments without full layout metrics.
+      }
+    }
+    if (gridRef.current) {
+      const items = gridRef.current.querySelectorAll('[data-flip-id]');
+      if (items.length > 0) {
+        gsap.set(items, { clearProps: 'transform,opacity' });
+      }
+    }
+  };
 
   useEffect(() => {
     if (
@@ -129,6 +154,8 @@ export function MoreWorkSection() {
   const handleCategorySelect = (category: LabCategory) => {
     if (category === activeCategory) return;
     soundEngine.playTick();
+
+    clearActiveFlipTimeline(true);
 
     if (!reducedMotion && !prefersReducedMotion() && gridRef.current) {
       try {
@@ -163,13 +190,16 @@ export function MoreWorkSection() {
       const targets = gridRef.current.querySelectorAll('[data-flip-id]');
       if (targets.length === 0) return;
 
-      Flip.from(capturedState, {
+      flipTimelineRef.current = Flip.from(capturedState, {
         targets,
         duration: 0.48,
         ease: 'power3.out',
         stagger: 0.03,
         absolute: false,
         simple: true,
+        onComplete: () => {
+          flipTimelineRef.current = null;
+        },
         onEnter: (elements) =>
           gsap.fromTo(
             elements,
@@ -185,7 +215,12 @@ export function MoreWorkSection() {
       });
     } catch {
       // Safe fallback when layout measurements are unavailable (e.g. jsdom).
+      flipTimelineRef.current = null;
     }
+
+    return () => {
+      clearActiveFlipTimeline(false);
+    };
   }, [activeCategory, reducedMotion]);
 
   return (

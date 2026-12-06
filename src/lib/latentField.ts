@@ -401,6 +401,14 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const rot = new Float32Array(9);
   const labelScreen = new Float32Array(K * 2);
   const layerScreen = new Float32Array(K * 2);
+  const labelW = new Float32Array(K);
+  // Once labels would touch at any point of the sway, they alternate rows until the next resize.
+  let labelsCrowded = false;
+  let staggerPx = 0;
+  const measureLabels = () => {
+    for (let l = 0; l < labels.length && l < K; l += 1) labelW[l] = labels[l].offsetWidth;
+    labelsCrowded = false;
+  };
 
   const setRotation = () => {
     const cy = Math.cos(yaw);
@@ -432,6 +440,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     }
     gl.viewport(0, 0, w, h);
     lay = layout(cssW, cssH);
+    measureLabels();
     aspect = cssW / cssH;
     scale = (lay.height * CAM_Z) / (2 * f);
     const unitPx = (lay.height / 2) * cssH;
@@ -668,12 +677,21 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     }
 
     const labelBase = reducedMotion ? 1 : smoothstep(1.8, 2.8, elapsed) * (1 - smoothstep(0.05, 0.35, sc));
+    if (!labelsCrowded) {
+      // Scale today's gaps to the widest yaw the sway reaches, so the decision is made once.
+      const worst = Math.cos(0.42) / Math.max(0.5, Math.cos(yaw));
+      for (let l = 0; l + 1 < labels.length && l + 1 < K; l += 1) {
+        const gap = Math.abs(labelScreen[(l + 1) * 2] - labelScreen[l * 2]) * worst;
+        if (gap < (labelW[l] + labelW[l + 1]) / 2 + 10) labelsCrowded = true;
+      }
+    }
+    const staggerTarget = labelsCrowded ? 18 : 0;
+    staggerPx = reducedMotion ? staggerTarget : staggerPx + (staggerTarget - staggerPx) * Math.min(1, 0.12 * steps);
     for (let l = 0; l < labels.length && l < K; l += 1) {
       const el = labels[l];
       const o = labelBase * (anyFocus > 0.02 ? 0.45 + 0.55 * focus[l] : 1);
       el.style.opacity = o.toFixed(3);
-      // Narrow screens: alternate rows so neighbouring labels never collide.
-      const stagger = cssW < 640 && l % 2 === 1 ? 16 : 0;
+      const stagger = l % 2 === 1 ? staggerPx : 0;
       el.style.transform = `translate3d(${labelScreen[l * 2].toFixed(1)}px, ${(labelScreen[l * 2 + 1] + stagger).toFixed(1)}px, 0) translate(-50%, 0)`;
     }
 
@@ -778,6 +796,10 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
   setRotation();
   resize();
+  // Label widths change once the web fonts arrive.
+  document.fonts?.ready.then(() => {
+    if (!destroyed) measureLabels();
+  });
   if (!reducedMotion) raf = requestAnimationFrame(frame);
 
   return {

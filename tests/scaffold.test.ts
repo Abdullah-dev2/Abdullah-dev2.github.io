@@ -18,11 +18,12 @@ describe('Deployment and static asset scaffold', () => {
   });
 
   it('ships the avatar and portrait image assets', () => {
-    for (const file of ['public/avatar.webp', 'public/portrait.webp', 'public/portrait.jpg']) {
+    for (const file of ['public/avatar.webp', 'public/portrait.jpg']) {
       const path = resolve(process.cwd(), file);
       expect(existsSync(path)).toBe(true);
       expect(statSync(path).size).toBeGreaterThan(2_000);
     }
+    expect(existsSync(resolve(process.cwd(), 'public/portrait.webp'))).toBe(false);
   });
 
   it('includes GitHub Pages workflow', () => {

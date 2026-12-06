@@ -5,6 +5,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: '/',
+  define: {
+    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+  },
   build: {
     target: 'es2022',
     sourcemap: false,
@@ -13,9 +16,6 @@ export default defineConfig({
         manualChunks(id: string) {
           const normalized = id.replace(/\\/g, '/');
           if (!normalized.includes('/node_modules/')) return undefined;
-          if (/\/node_modules\/lenis\//.test(normalized)) {
-            return 'motion-vendor';
-          }
           if (/\/node_modules\/(react|react-dom|scheduler|lucide-react)\//.test(normalized)) {
             return 'react-vendor';
           }
@@ -29,5 +29,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     css: false,
+    exclude: ['e2e/**', 'node_modules/**'],
   },
 });

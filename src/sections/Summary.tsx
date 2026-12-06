@@ -2,14 +2,13 @@ import { ArrowDownToLine, ArrowUpRight, Check, Copy } from 'lucide-react';
 import {
   CERTIFICATIONS,
   EDUCATION,
-  HEADLINE_METRICS,
   PROFILE,
   PROJECTS,
   RECOGNITION,
   ROLES,
   SKILL_GROUPS,
 } from '../data/portfolio';
-import { CountUp } from '../components/CountUp';
+import { HEADLINE } from '../data/profile';
 import type { CopyState } from '../lib/hooks';
 
 const label = 'font-mono text-[11px] uppercase tracking-[0.14em] text-fg-3';
@@ -90,20 +89,13 @@ export function Summary({ copyState, onCopyEmail }: SummaryProps) {
           </div>
 
           <dl className="grid grid-cols-2 gap-px self-start overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--line)] lg:col-span-7" data-reveal>
-            {HEADLINE_METRICS.map((m, i) => (
+            {HEADLINE.map((m) => (
               <div key={m.label} className="flex flex-col bg-bg p-5 sm:p-7">
                 <dt className="order-2 mt-2 text-[14px] leading-snug text-fg">{m.label}</dt>
-                <dd className="order-1 font-serif text-[clamp(2.6rem,5vw,3.6rem)] leading-none tracking-[-0.02em] text-fg">
-                  <CountUp
-                    value={m.value}
-                    decimals={m.decimals}
-                    prefix={m.prefix}
-                    suffix={m.suffix}
-                    grouped={m.grouped}
-                    delayMs={i * 90}
-                  />
+                <dd className="order-1 font-serif text-[clamp(2.6rem,5vw,3.6rem)] leading-none tracking-[-0.02em] text-fg tabular">
+                  {m.display}
                 </dd>
-                <dd className="order-3 mt-1 font-mono text-[11px] text-fg-3">{m.detail}</dd>
+                <dd className="order-3 mt-1 font-mono text-[12px] text-fg-3">{m.plain}</dd>
               </div>
             ))}
           </dl>

@@ -6,29 +6,25 @@ Live site: [abdullahhussien.me](https://abdullahhussien.me)
 
 ## What is inside
 
-- **Fluid Ink WebGL canvas** (`src/components/canvas/FluidInkCanvas.tsx`) with automatic fallback when WebGL is unavailable (`src/lib/webgl.ts`).
-- **Interactive project demos** (`src/components/simulators/`) for SeaZera (`SeazeraSplitLens`) and the 10-gesture workstation controller (`GestureControlDemo`).
-- **Navigation and chrome** (`src/components/chrome/`): keyboard command palette, slide-over project drawer with focus management, and toast notifications.
-- **Automated tests** (`tests/`): Vitest + Testing Library coverage across data integrity, navigation, interactive demos, and app integration.
+- **Pipeline network hero** (`src/lib/latentField.ts`, `src/components/LatentSpace.tsx`): a raw WebGL particle field that assembles from noise into a five-layer network (Data, Embeddings, Models, Evaluation, Production). Pulses flow through it, the pointer disturbs it, hovering a layer explains it, and scrolling dissolves it. Falls back quietly without WebGL and renders static under reduced motion.
+- **SeaZera lens** (`src/components/SeazeraLens.tsx`): drag-to-compare view of a raw frame against its disease-segmentation mask, with a keyboard-accessible range input.
+- **Recruiter-first sections** (`src/sections/`): Hero with availability, résumé and headline metrics; Experience with measured impact next to each project; Projects; Skills & credentials; Contact.
+- **Automated tests** (`tests/`): Vitest + Testing Library coverage for page structure, copy-to-clipboard, WebGL fallback, link safety and data integrity.
 
 ## Stack
 
-React 19, TypeScript 5.8, Vite 6, Tailwind CSS 4, GSAP, Lenis, Lucide React, Vitest.
+React 19, TypeScript 5.8, Vite 6, Tailwind CSS 4, Lenis, Lucide React, Vitest. No 3D or animation framework: the hero is hand-written WebGL.
 
 ## Structure
 
 ```text
 src/
-├── components/
-│   ├── canvas/       # FluidInkCanvas WebGL background
-│   ├── chrome/       # Navbar, CommandPalette, ProjectDrawer, Toast
-│   ├── simulators/   # SeazeraSplitLens & GestureControlDemo
-│   └── ui/           # SpotlightCard, MagneticButton, ErrorBoundary
+├── components/       # LatentSpace, SeazeraLens, TopBar, CountUp
 ├── data/             # Typed portfolio content (portfolio.ts)
-├── lib/              # Motion & WebGL helpers
-└── sections/         # Hero, Work, Impact, Experience, Contact
+├── lib/              # latentField engine, hooks, motion & WebGL helpers
+└── sections/         # Hero, Experience, Projects, Credentials, Contact
 tests/                # Vitest unit & integration suites
-public/               # Portrait, favicon, resume.pdf
+public/               # Avatar, portrait, OG image, favicon, resume.pdf
 ```
 
 ## Development

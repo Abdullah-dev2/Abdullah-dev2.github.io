@@ -114,6 +114,36 @@ test.describe('Home, fold, interactive pipeline, Proof Labs, and case studies', 
     expect(errors).toEqual([]);
   });
 
+  test('keeps page layout steady (0px vertical shift) when switching across all 5 hero layers', async ({
+    page,
+  }, testInfo) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+
+    const getMetrics = () =>
+      page.evaluate(() => {
+        const heroName = document.getElementById('hero-name')!;
+        const stageCard = document.querySelector('[data-testid="stage-card"]')!;
+        const impact = document.getElementById('impact')!;
+        return {
+          heroNameTop: Math.round(heroName.getBoundingClientRect().top + window.scrollY),
+          stageCardHeight: Math.round(stageCard.getBoundingClientRect().height),
+          impactTop: Math.round(impact.getBoundingClientRect().top + window.scrollY),
+        };
+      });
+
+    const baseline = await getMetrics();
+    for (const label of ['01', '02', '03', '04', '05']) {
+      const btn = page.locator('#top button', { hasText: new RegExp(`^${label}\\s`, 'i') });
+      await btn.focus();
+      expect(await getMetrics(), `focus layer ${label}`).toEqual(baseline);
+      if (testInfo.project.name === 'desktop') {
+        await btn.hover();
+        expect(await getMetrics(), `hover layer ${label}`).toEqual(baseline);
+      }
+    }
+  });
+
   test('filters work from hero Evaluation layer button and focuses the Work heading', async ({
     page,
   }) => {

@@ -27,7 +27,7 @@ export function Work({ activeLayer, onChangeLayer, focusRequestCount, usedTerms 
 
   useEffect(() => {
     if (focusRequestCount > 0) {
-      headingRef.current?.focus();
+      headingRef.current?.focus({ preventScroll: true });
     }
   }, [focusRequestCount]);
 

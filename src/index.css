@@ -161,6 +161,24 @@
   will-change: transform, opacity;
 }
 
+/* A drop of light running down the scroll cue */
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -40%;
+  width: 1px;
+  height: 40%;
+  background: var(--color-accent);
+  animation: cue-drop 2.2s var(--ease-out) infinite;
+}
+
+@keyframes cue-drop {
+  to {
+    transform: translateY(350%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .js [data-reveal] {
     opacity: 1;
@@ -168,7 +186,8 @@
     transition: none;
   }
   .rise,
-  .live-dot {
+  .live-dot,
+  .scroll-cue::after {
     animation: none !important;
   }
 }

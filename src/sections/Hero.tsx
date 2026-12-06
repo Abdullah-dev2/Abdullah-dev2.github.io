@@ -1,8 +1,5 @@
-import { useRef } from 'react';
 import { ArrowDownToLine, ArrowUpRight, Check, Copy } from 'lucide-react';
-import { HEADLINE_METRICS, PROFILE } from '../data/portfolio';
-import { LatentSpace } from '../components/LatentSpace';
-import { CountUp } from '../components/CountUp';
+import { PROFILE } from '../data/portfolio';
 import type { CopyState } from '../lib/hooks';
 
 export interface HeroProps {
@@ -11,18 +8,9 @@ export interface HeroProps {
 }
 
 export function Hero({ copyState, onCopyEmail }: HeroProps) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-
   return (
-    <section
-      id="top"
-      ref={sectionRef}
-      aria-labelledby="hero-name"
-      className="relative isolate overflow-hidden"
-    >
-      <LatentSpace sectionRef={sectionRef} />
-
-      <div className="relative z-10 mx-auto flex max-w-[1240px] flex-col px-5 sm:px-8 lg:min-h-[max(100svh,760px)]">
+    <section id="top" data-stage="0" aria-labelledby="hero-name" className="relative z-10">
+      <div className="mx-auto flex min-h-[100svh] max-w-[1240px] flex-col px-5 sm:px-8">
         <div className="pt-[47svh] lg:flex lg:flex-1 lg:items-center lg:pt-16">
           <div className="lg:max-w-[560px] xl:max-w-[600px]">
             <div className="rise flex items-center gap-3.5" style={{ ['--d' as string]: '80ms' }}>
@@ -96,27 +84,14 @@ export function Hero({ copyState, onCopyEmail }: HeroProps) {
           </div>
         </div>
 
-        <dl
-          className="rise mt-14 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-[var(--line)] pb-10 pt-6 sm:grid-cols-4 lg:mt-0 lg:max-w-[640px] lg:pb-9"
-          style={{ ['--d' as string]: '560ms' }}
+        <a
+          href="#chapter-data"
+          className="rise group mt-12 mb-8 inline-flex items-center gap-3 self-start font-mono text-[11px] uppercase tracking-[0.16em] text-fg-2 transition-colors hover:text-fg lg:mt-0"
+          style={{ ['--d' as string]: '600ms' }}
         >
-          {HEADLINE_METRICS.map((m, i) => (
-            <div key={m.label} className="flex flex-col">
-              <dt className="order-2 mt-1.5 text-[13px] leading-snug text-fg">{m.label}</dt>
-              <dd className="order-1 font-serif text-[2.6rem] leading-none tracking-[-0.02em] text-fg">
-                <CountUp
-                  value={m.value}
-                  decimals={m.decimals}
-                  prefix={m.prefix}
-                  suffix={m.suffix}
-                  grouped={m.grouped}
-                  delayMs={700 + i * 90}
-                />
-              </dd>
-              <dd className="order-3 mt-0.5 font-mono text-[11px] text-fg-3">{m.detail}</dd>
-            </div>
-          ))}
-        </dl>
+          <span aria-hidden="true" className="scroll-cue relative block h-9 w-px overflow-hidden bg-[var(--line-strong)]" />
+          Scroll to step inside the network
+        </a>
       </div>
     </section>
   );

@@ -62,6 +62,8 @@ export interface Project {
   summary: string;
   metrics: { value: string; label: string }[];
   stack: string[];
+  /** One line for the 60-second summary. */
+  short: string;
   repoUrl?: string;
   liveUrl?: string;
 }
@@ -213,6 +215,7 @@ export const PROJECTS: Project[] = [
     year: '2025',
     summary:
       'Fish disease detection for aquaculture in three stages: YOLO finds the fish, ResNet50 classifies the disease, U-Net segments the infected tissue pixel by pixel.',
+    short: 'Fish disease detection: YOLO finds the fish, ResNet50 names the disease, U-Net maps the lesion. 93.6% mAP@0.5.',
     metrics: [
       { value: '93.6%', label: 'mAP@0.5 detection' },
       { value: '84%', label: 'test accuracy' },
@@ -227,6 +230,7 @@ export const PROJECTS: Project[] = [
     year: '2026',
     summary:
       'A conversational recommender: a three-step LangGraph agent turns a free-text mood into structured preferences, searches a live catalog and answers in a chat UI. Falls back to an offline dataset when the API rate-limits.',
+    short: 'Conversational recommender: a LangGraph agent turns a mood into a search over a live catalog.',
     metrics: [],
     stack: ['FastAPI', 'LangGraph', 'React', 'Docker'],
     repoUrl: 'https://github.com/Abdullah-dev2/Anime-Recommendation-System',
@@ -239,6 +243,7 @@ export const PROJECTS: Project[] = [
     year: '2025',
     summary:
       'Answers medical questions from indexed PDF literature instead of model memory: Sentence-Transformer embeddings in Pinecone, LangChain retrieval, a Flask app in Docker on AWS.',
+    short: 'Answers medical questions from indexed PDF literature: Pinecone, LangChain, Flask on AWS.',
     metrics: [],
     stack: ['LangChain', 'Pinecone', 'Flask', 'AWS'],
     repoUrl: 'https://github.com/Abdullah-dev2/Medical-Chatbot',
@@ -288,6 +293,122 @@ export const CERTIFICATIONS: { title: string; issuer: string }[] = [
   { title: 'IBM Data Science track', issuer: 'DEPI' },
   { title: 'Artificial Intelligence course', issuer: 'Huawei ICT Academy' },
 ];
+
+/* ------------------------------------------------------------- the journey */
+
+export interface Concept {
+  en: string;
+  ar: string;
+}
+
+/** Product concepts from bilingual e-commerce data, used by the data and embeddings scenes. */
+export const CONCEPTS: Concept[] = [
+  { en: 'serum', ar: 'سيروم' },
+  { en: 'shampoo', ar: 'شامبو' },
+  { en: 'price', ar: 'سعر' },
+  { en: 'invoice', ar: 'فاتورة' },
+  { en: 'photo', ar: 'صورة' },
+];
+
+export interface DataToken {
+  text: string;
+  lang: 'en' | 'ar';
+  concept: number;
+}
+
+/** Words as they arrive in raw data, in scene order (see TOKEN_PLACES in scenes.ts). */
+export const DATA_TOKENS: DataToken[] = [
+  { text: 'serum', lang: 'en', concept: 0 },
+  { text: 'سعر', lang: 'ar', concept: 2 },
+  { text: 'shampoo', lang: 'en', concept: 1 },
+  { text: 'فاتورة', lang: 'ar', concept: 3 },
+  { text: 'photo.jpg', lang: 'en', concept: 4 },
+  { text: 'سيروم', lang: 'ar', concept: 0 },
+  { text: 'invoice.pdf', lang: 'en', concept: 3 },
+  { text: 'شامبو', lang: 'ar', concept: 1 },
+  { text: 'price', lang: 'en', concept: 2 },
+  { text: 'صورة', lang: 'ar', concept: 4 },
+];
+
+export interface Chapter {
+  id: string;
+  /** Journey stage, which is also the pipeline layer index + 1. */
+  stage: number;
+  layer: string;
+  title: string;
+  body: string;
+  stats: { value: string; label: string }[];
+  caption: string;
+}
+
+/** One chapter per network layer; the particles rebuild into each one's scene. */
+export const CHAPTERS: Chapter[] = [
+  {
+    id: 'data',
+    stage: 1,
+    layer: 'Data',
+    title: 'It starts with messy data.',
+    body:
+      'Arabic and English text, product catalogs, PDFs and images. Real inputs are bilingual and untidy, so that is where every system I build begins.',
+    stats: [{ value: 'AR + EN', label: 'bilingual, end to end' }],
+    caption: 'fig. 02 — raw product words, as they arrive (illustrative)',
+  },
+  {
+    id: 'embeddings',
+    stage: 2,
+    layer: 'Embeddings',
+    title: 'Meaning, not keywords.',
+    body:
+      'I moved a client’s product search from TF-IDF to multilingual Gemini embeddings, so “serum” and “\u2068سيروم\u2069” land in the same place. An embedding cache made warm retrains 37× faster.',
+    stats: [{ value: '37×', label: 'faster warm retrains' }],
+    caption: 'fig. 03 — the same words, grouped by meaning (illustrative)',
+  },
+  {
+    id: 'models',
+    stage: 3,
+    layer: 'Models',
+    title: 'The right model for each job.',
+    body:
+      'Claude, GPT and Gemini for language, recommenders for ranking, and vision for SeaZera, my graduation project: YOLO finds the fish, ResNet50 names the disease, U-Net outlines the infected tissue.',
+    stats: [
+      { value: '93.6%', label: 'mAP@0.5 detection' },
+      { value: '0.858', label: 'Dice score' },
+    ],
+    caption: 'fig. 04 — SeaZera: detection box and U-Net lesion mask (illustrative)',
+  },
+  {
+    id: 'evaluation',
+    stage: 4,
+    layer: 'Evaluation',
+    title: 'Measured before it ships.',
+    body:
+      'On LLM Council, a 25-question benchmark showed one chairman model matches the whole council at 3.6–4.1× lower cost. On the recommender, tests grew from 479 to about 2,000 at 95% coverage.',
+    stats: [
+      { value: '4.1×', label: 'lower LLM cost, same quality' },
+      { value: '~2,000', label: 'automated tests' },
+    ],
+    caption: 'fig. 05 — before and after, drawn to scale',
+  },
+  {
+    id: 'production',
+    stage: 5,
+    layer: 'Production',
+    title: 'Then it ships.',
+    body:
+      'I co-led splitting a client’s recommendation engine into separate inference and training services: FastAPI and gRPC in Docker, an MLflow model registry and signed model artifacts.',
+    stats: [
+      { value: '50×', label: 'faster p50 · 230 → 4.6 ms' },
+      { value: '214', label: 'requests per second' },
+    ],
+    caption: 'fig. 06 — requests in, answers out',
+  },
+];
+
+export const OUTRO = {
+  title: 'That’s the loop.',
+  body:
+    'Data in, measured answers out. I do it as an AI engineer at Adwat in Cairo, and before that I taught 400+ students to build models of their own.',
+};
 
 export interface PipelineLayer {
   name: string;

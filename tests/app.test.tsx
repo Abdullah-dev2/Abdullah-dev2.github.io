@@ -44,18 +44,40 @@ describe('Portfolio page', () => {
     expect(screen.queryByText(/hand gesture/i)).not.toBeInTheDocument();
   });
 
-  it('shows every section in recruiter order', () => {
+  it('walks through the five pipeline chapters, then the summary and contact', () => {
     render(<App />);
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Experience', 'Projects', 'Skills & credentials', 'Let’s talk.']);
+    expect(headings).toEqual([
+      'It starts with messy data.',
+      'Meaning, not keywords.',
+      'The right model for each job.',
+      'Measured before it ships.',
+      'Then it ships.',
+      'That’s the loop.',
+      'Abdullah in 60 seconds',
+      'Let’s talk.',
+    ]);
   });
 
-  it('puts measured impact next to each Adwat project', () => {
+  it('gives each chapter a stage so the particles know which scene to build', () => {
+    const { container } = render(<App />);
+    const stages = Array.from(container.querySelectorAll<HTMLElement>('[data-stage]')).map((el) => el.dataset.stage);
+    expect(stages).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+  });
+
+  it('lets a recruiter jump straight to the 60-second version', () => {
     render(<App />);
-    const role = screen.getByRole('article', { name: 'Adwat' });
-    expect(within(role).getByText('Recommendation engine rewrite')).toBeInTheDocument();
-    expect(within(role).getByText('50×')).toBeInTheDocument();
-    expect(within(role).getByText('LLM Council v2')).toBeInTheDocument();
+    const jumps = screen.getAllByRole('link', { name: /60-second version|in 60s/i });
+    expect(jumps.length).toBeGreaterThan(0);
+    for (const link of jumps) expect(link).toHaveAttribute('href', '#summary');
+  });
+
+  it('puts the measured impact in the summary', () => {
+    render(<App />);
+    const summary = screen.getByRole('region', { name: /Abdullah in 60 seconds/ });
+    expect(within(summary).getByText(/Adwat, AI & Data team/)).toBeInTheDocument();
+    expect(within(summary).getByText('SeaZera')).toBeInTheDocument();
+    expect(within(summary).getByText(/Recommendation engine rewrite/)).toBeInTheDocument();
   });
 
   it('copies the email and confirms it', async () => {

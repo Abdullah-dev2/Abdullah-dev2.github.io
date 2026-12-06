@@ -32,7 +32,14 @@ export function TopBar({ copyState, onCopyEmail }: TopBarProps) {
           </span>
         </a>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <a
+            href="#summary"
+            className="inline-flex h-9 items-center rounded-full px-3 text-sm text-fg-2 transition-colors hover:text-fg"
+          >
+            <span className="sm:hidden">In 60s</span>
+            <span className="hidden sm:inline">60-second version</span>
+          </a>
           <button
             type="button"
             onClick={onCopyEmail}

@@ -71,7 +71,7 @@ export function useReveal() {
           }
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.15 }
     );
     nodes.forEach((n) => io.observe(n));
     return () => io.disconnect();

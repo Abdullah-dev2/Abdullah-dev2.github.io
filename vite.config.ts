@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react(), tailwindcss()],
   base: '/',
   define: {
@@ -11,18 +11,20 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
-    rollupOptions: {
-      output: {
-        manualChunks(id: string) {
-          const normalized = id.replace(/\\/g, '/');
-          if (!normalized.includes('/node_modules/')) return undefined;
-          if (/\/node_modules\/(react|react-dom|scheduler|lucide-react)\//.test(normalized)) {
-            return 'react-vendor';
-          }
-          return undefined;
+    rollupOptions: isSsrBuild
+      ? undefined
+      : {
+          output: {
+            manualChunks(id: string) {
+              const normalized = id.replace(/\\/g, '/');
+              if (!normalized.includes('/node_modules/')) return undefined;
+              if (/\/node_modules\/(react|react-dom|scheduler|lucide-react)\//.test(normalized)) {
+                return 'react-vendor';
+              }
+              return undefined;
+            },
+          },
         },
-      },
-    },
   },
   test: {
     environment: 'jsdom',
@@ -31,4 +33,4 @@ export default defineConfig({
     css: false,
     exclude: ['e2e/**', 'node_modules/**'],
   },
-});
+}));

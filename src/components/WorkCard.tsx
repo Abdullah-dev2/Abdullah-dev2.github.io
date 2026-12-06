@@ -1,0 +1,150 @@
+import { ArrowRight } from 'lucide-react';
+import { PIPELINE_LAYERS } from '../data/layers';
+import type { CaseStudy, LayerId, PlatformCard } from '../data/types';
+
+function LayerDots({ layers }: { layers: LayerId[] }) {
+  return (
+    <ul className="flex items-center gap-1.5" aria-label="Pipeline stages">
+      {layers.map((id) => {
+        const meta = PIPELINE_LAYERS.find((l) => l.id === id);
+        if (!meta) return null;
+        return (
+          <li key={id} className="inline-flex items-center" title={meta.name}>
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: meta.cssColor }}
+            />
+            <span className="sr-only">{meta.name}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export interface WorkCardProps {
+  study: CaseStudy;
+  hidden?: boolean;
+}
+
+export function WorkCard({ study, hidden = false }: WorkCardProps) {
+  const topResults = study.results.slice(0, 2);
+  const stackTags = study.stack.slice(0, 5);
+
+  return (
+    <article
+      hidden={hidden}
+      data-reveal
+      data-work-card={study.slug}
+      data-layers={study.layers.join(',')}
+      className="group relative flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-raise/70 p-6 transition-colors hover:border-[var(--line-strong)] hover:bg-raise"
+    >
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="rounded-full border border-[var(--line)] bg-bg px-2.5 py-1 font-mono text-xs uppercase tracking-[0.06em] text-fg-2">
+            {study.category}
+          </span>
+          <LayerDots layers={study.layers} />
+        </div>
+
+        <h3 className="mt-4 text-xl font-semibold leading-snug text-fg">
+          <a
+            href={`/work/${study.slug}/`}
+            className="after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {study.title}
+          </a>
+        </h3>
+
+        <p className="mt-2 text-base leading-relaxed text-fg-2">{study.plain}</p>
+
+        {study.role ? (
+          <p className="mt-2.5 text-sm text-fg-3">
+            {study.org}
+            {study.client ? ` — ${study.client}` : ''}
+            {' · '}
+            {study.role}
+          </p>
+        ) : (
+          <p className="mt-2.5 text-sm text-fg-3">
+            {study.org}
+            {study.client ? ` — ${study.client}` : ''}
+          </p>
+        )}
+
+        {topResults.length > 0 ? (
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--line)] pt-4">
+            {topResults.map((res) => (
+              <div key={res.label}>
+                <dd className="tabular font-serif text-2xl leading-none text-fg">{res.display}</dd>
+                <dt className="mt-1 text-xs text-fg-3">{res.label}</dt>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+
+      <div className="mt-5 pt-4 border-t border-[var(--line)]">
+        <ul className="flex flex-wrap gap-1.5">
+          {stackTags.map((tag) => (
+            <li
+              key={tag}
+              className="rounded-md border border-[var(--line)] bg-bg px-2 py-0.5 font-mono text-xs text-fg-2"
+            >
+              {tag}
+            </li>
+          ))}
+        </ul>
+
+        <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent transition-colors group-hover:text-accent-soft">
+          Read the case study
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </p>
+      </div>
+    </article>
+  );
+}
+
+export interface PlatformWorkCardProps {
+  card: PlatformCard;
+  hidden?: boolean;
+}
+
+export function PlatformWorkCard({ card, hidden = false }: PlatformWorkCardProps) {
+  return (
+    <article
+      hidden={hidden}
+      data-reveal
+      data-work-card={card.id}
+      data-layers={card.layers.join(',')}
+      className="flex flex-col justify-between rounded-2xl border border-[var(--line)] bg-raise/45 p-6"
+    >
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="rounded-full border border-[var(--line)] bg-bg px-2.5 py-1 font-mono text-xs uppercase tracking-[0.06em] text-fg-2">
+            {card.category}
+          </span>
+          <LayerDots layers={card.layers} />
+        </div>
+
+        <h3 className="mt-4 text-xl font-semibold leading-snug text-fg">{card.title}</h3>
+        <p className="mt-2 text-base leading-relaxed text-fg-2">{card.plain}</p>
+        <p className="mt-3 text-sm leading-relaxed text-fg-3">{card.facts}</p>
+      </div>
+
+      <div className="mt-5 border-t border-[var(--line)] pt-4">
+        <ul className="flex flex-wrap gap-1.5">
+          {card.stack.slice(0, 5).map((tag) => (
+            <li
+              key={tag}
+              className="rounded-md border border-[var(--line)] bg-bg px-2 py-0.5 font-mono text-xs text-fg-2"
+            >
+              {tag}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
+  );
+}

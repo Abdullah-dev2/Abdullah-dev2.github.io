@@ -188,6 +188,20 @@
 }
 
 /* Native CSS-only ownership diagram toggle (works with JS disabled) */
+.diagram-radio-whole:checked ~ .diagram-controls .diagram-label-whole,
+.diagram-toggle-input:checked ~ .diagram-controls .diagram-label-owned {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: 500;
+}
+
+.diagram-radio-whole:focus-visible ~ .diagram-controls .diagram-label-whole,
+.diagram-toggle-input:focus-visible ~ .diagram-controls .diagram-label-owned {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 .diagram-toggle-input:checked ~ .diagram-canvas [data-owned="false"] {
   border-color: rgba(236, 231, 223, 0.08);
   background-color: var(--color-bg);

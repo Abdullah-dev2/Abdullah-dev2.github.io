@@ -144,7 +144,7 @@ export function CustomCursor() {
       <div
         ref={dotRef}
         data-testid="custom-cursor-dot"
-        className="fixed left-0 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal opacity-0 transition-[opacity,background-color] duration-150"
+        className="fixed left-0 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal opacity-0 transition-[background-color] duration-150"
       />
 
       <div

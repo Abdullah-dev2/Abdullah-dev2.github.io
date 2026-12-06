@@ -1,10 +1,7 @@
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SplitText } from 'gsap/SplitText';
 import { Flip } from 'gsap/Flip';
-import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
-import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import Lenis from 'lenis';
 
 let pluginsRegistered = false;
@@ -19,18 +16,11 @@ export interface LenisController {
 }
 
 /**
- * Registers GSAP React hook and premium motion plugins idempotently.
+ * Registers GSAP React hook and motion plugins idempotently.
  */
 export function registerMotionPlugins(): void {
   if (pluginsRegistered) return;
-  gsap.registerPlugin(
-    useGSAP,
-    ScrollTrigger,
-    SplitText,
-    Flip,
-    ScrambleTextPlugin,
-    DrawSVGPlugin
-  );
+  gsap.registerPlugin(useGSAP, ScrollTrigger, Flip);
   pluginsRegistered = true;
 }
 

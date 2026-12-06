@@ -1,9 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import HeroShaderCanvas, {
-  HeroFallbackSurface,
-} from '../src/components/canvas/HeroShaderCanvas';
+import { HeroFallbackSurface } from '../src/components/canvas/HeroFallbackSurface';
+import HeroShaderCanvas from '../src/components/canvas/HeroShaderCanvas';
 import { METRICS, PROFILE, TECH_MARQUEE } from '../src/data/portfolio';
 import * as webglLib from '../src/lib/webgl';
 import { HeroSection } from '../src/sections/HeroSection';

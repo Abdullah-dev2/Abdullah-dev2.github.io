@@ -312,7 +312,9 @@ describe('Navigation, ChapterRail, BootPreloader, and CustomCursor', () => {
     );
 
     expect(screen.getByRole('banner')).toBeInTheDocument();
-    expect(screen.getByText(PROFILE.name)).toBeInTheDocument();
+    const homeButton = screen.getByRole('button', { name: new RegExp(PROFILE.name, 'i') });
+    expect(homeButton).not.toHaveClass('focus-visible:outline-none');
+    expect(screen.getByText(PROFILE.availability)).toHaveClass('sr-only', 'xl:not-sr-only');
     expect(screen.getByRole('button', { name: 'Systems' })).toHaveAttribute(
       'aria-current',
       'location'
@@ -410,7 +412,10 @@ describe('Navigation, ChapterRail, BootPreloader, and CustomCursor', () => {
       </div>
     );
     expect(screen.getByTestId('custom-cursor')).toBeInTheDocument();
-    expect(screen.getByTestId('custom-cursor-dot')).not.toHaveClass('transition-transform');
+    const dot = screen.getByTestId('custom-cursor-dot');
+    expect(dot).not.toHaveClass('transition-transform');
+    expect(dot).toHaveClass('transition-[background-color]');
+    expect(dot).not.toHaveClass('transition-[opacity,background-color]');
 
     fireEvent.mouseMove(screen.getByRole('button', { name: 'Explore' }), {
       clientX: 120,

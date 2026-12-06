@@ -1,9 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import FitOut3DRoomCanvas, {
-  FitOutFallbackSurface,
-} from '../src/components/canvas/FitOut3DRoomCanvas';
+import FitOut3DRoomCanvas from '../src/components/canvas/FitOut3DRoomCanvas';
+import { FitOutFallbackSurface } from '../src/components/canvas/FitOutFallbackSurface';
 import { FitOutPipelineSim } from '../src/components/simulators/FitOutPipelineSim';
 import { GoCareSuiteSim } from '../src/components/simulators/GoCareSuiteSim';
 import { SIMULATOR_DATA } from '../src/data/portfolio';
@@ -39,7 +38,7 @@ describe('FitOut3DRoomCanvas & FitOutFallbackSurface', () => {
     const { rerender } = render(<FitOutFallbackSurface stage={0} />);
     const surface = screen.getByTestId('fitout-fallback-surface');
     expect(surface).toHaveAttribute('data-stage', '0');
-    expect(surface).toHaveAttribute('data-cursor', 'DRAG 3D');
+    expect(surface).not.toHaveAttribute('data-cursor');
     expect(screen.getByTestId('fitout-svg-footprint')).toBeInTheDocument();
     expect(screen.queryByTestId('fitout-svg-solids')).not.toBeInTheDocument();
     expect(screen.queryByTestId('fitout-svg-tolerance')).not.toBeInTheDocument();

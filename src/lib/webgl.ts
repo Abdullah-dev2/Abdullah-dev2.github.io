@@ -1,5 +1,6 @@
 /**
- * Safely tests whether WebGL2 or WebGL1 context creation succeeds in this browser.
+ * Safely tests whether a WebGL2 context (required by Three.js 0.176) can be created,
+ * immediately releasing the throwaway probe context so GPU context slots are never leaked.
  */
 export function canUseWebGL(): boolean {
   if (typeof document === 'undefined') {
@@ -7,11 +8,14 @@ export function canUseWebGL(): boolean {
   }
   try {
     const canvas = document.createElement('canvas');
-    const gl =
-      canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('webgl', { failIfMajorPerformanceCaveat: false }) ||
-      canvas.getContext('experimental-webgl');
-    return Boolean(gl);
+    const gl = canvas.getContext('webgl2', {
+      failIfMajorPerformanceCaveat: false,
+    }) as WebGL2RenderingContext | null;
+    if (!gl) {
+      return false;
+    }
+    gl.getExtension?.('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }

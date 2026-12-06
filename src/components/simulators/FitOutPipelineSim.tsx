@@ -21,7 +21,7 @@ import { SIMULATOR_DATA, type FitOutStagePreset } from '../../data/portfolio';
 import { soundEngine } from '../../lib/audio';
 import { prefersReducedMotion } from '../../lib/motion';
 import { canUseWebGL } from '../../lib/webgl';
-import { FitOutFallbackSurface } from '../canvas/FitOut3DRoomCanvas';
+import { FitOutFallbackSurface } from '../canvas/FitOutFallbackSurface';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 
 const FitOut3DRoomCanvas = lazy(

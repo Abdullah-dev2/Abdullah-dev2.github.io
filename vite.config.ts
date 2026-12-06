@@ -10,10 +10,25 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'three-vendor': ['three'],
-          'motion-vendor': ['gsap', '@gsap/react', 'lenis', 'motion'],
-          'react-vendor': ['react', 'react-dom', 'lucide-react'],
+        manualChunks(id: string) {
+          const normalized = id.replace(/\\/g, '/');
+          if (!normalized.includes('/node_modules/')) {
+            return undefined;
+          }
+          if (normalized.includes('/node_modules/three/')) {
+            return 'three-vendor';
+          }
+          if (/\/node_modules\/(gsap|@gsap|lenis|motion)\//.test(normalized)) {
+            return 'motion-vendor';
+          }
+          if (
+            /\/node_modules\/(react|react-dom|scheduler|lucide-react)\//.test(
+              normalized
+            )
+          ) {
+            return 'react-vendor';
+          }
+          return undefined;
         },
       },
     },

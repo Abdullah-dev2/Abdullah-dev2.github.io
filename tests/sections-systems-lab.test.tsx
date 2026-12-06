@@ -192,6 +192,20 @@ describe('SeazeraSplitLens', () => {
     fireEvent(stage, pointerMoveOutEvt);
     expect(slider).toHaveValue('90');
 
+    // Unrelated multi-touch pointerUp does not end active drag
+    const otherPointerUpEvt = Object.assign(
+      new MouseEvent('pointerup', { bubbles: true, clientX: 120 }),
+      { pointerId: 99 }
+    );
+    fireEvent(stage, otherPointerUpEvt);
+
+    const stillDraggingMoveEvt = Object.assign(
+      new MouseEvent('pointermove', { bubbles: true, clientX: 350 }),
+      { pointerId: 1 }
+    );
+    fireEvent(stage, stillDraggingMoveEvt);
+    expect(slider).toHaveValue('70');
+
     const pointerUpEvt = Object.assign(
       new MouseEvent('pointerup', { bubbles: true, clientX: 450 }),
       { pointerId: 1 }
@@ -203,7 +217,7 @@ describe('SeazeraSplitLens', () => {
       { pointerId: 1 }
     );
     fireEvent(stage, postReleaseMoveEvt);
-    expect(slider).toHaveValue('90');
+    expect(slider).toHaveValue('70');
 
     // Initial U-Net (TF/Keras) telemetry & polygon geometry
     expect(

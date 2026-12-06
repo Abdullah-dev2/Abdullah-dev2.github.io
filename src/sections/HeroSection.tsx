@@ -2,7 +2,7 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ArrowDownRight, Command } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { HeroFallbackSurface } from '../components/canvas/HeroShaderCanvas';
+import { HeroFallbackSurface } from '../components/canvas/HeroFallbackSurface';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { MagneticButton } from '../components/ui/MagneticButton';
 import { METRICS, PROFILE, TECH_MARQUEE } from '../data/portfolio';
@@ -61,7 +61,7 @@ export function HeroSection({
   }, [reducedMotion]);
 
   const { contextSafe } = useGSAP(
-    () => {
+    (_ctx, safe) => {
       if (reducedMotion || prefersReducedMotion()) {
         marqueeTweenRef.current = null;
         return;
@@ -91,7 +91,8 @@ export function HeroSection({
       let lastTime = performance.now();
       let decayTween: gsap.core.Tween | null = null;
 
-      const handleScroll = () => {
+      const wrapSafe = safe ?? ((fn: () => void) => fn);
+      const handleScroll = wrapSafe(() => {
         const now = performance.now();
         const dy = Math.abs(window.scrollY - lastY);
         const dt = Math.max(16, now - lastTime);
@@ -109,7 +110,7 @@ export function HeroSection({
             ease: 'power2.out',
           });
         }
-      };
+      });
 
       window.addEventListener('scroll', handleScroll, { passive: true });
       return () => {

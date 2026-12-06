@@ -263,19 +263,21 @@ export function CommandPalette({
     const handleGlobalKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
+        event.stopImmediatePropagation();
         onCloseRef.current();
         return;
       }
       if (event.key === 'Tab') {
+        event.stopImmediatePropagation();
         trapFocusOnTab(event, panelRef.current);
       }
     };
 
-    window.addEventListener('keydown', handleGlobalKey);
+    window.addEventListener('keydown', handleGlobalKey, true);
 
     return () => {
       window.clearTimeout(focusTimer);
-      window.removeEventListener('keydown', handleGlobalKey);
+      window.removeEventListener('keydown', handleGlobalKey, true);
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus?.();
     };
@@ -346,7 +348,7 @@ export function CommandPalette({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-16 sm:pt-24">
+    <div className="fixed inset-0 z-[55] flex items-start justify-center px-4 pt-16 sm:pt-24">
       <div
         data-testid="command-palette-backdrop"
         onClick={onClose}

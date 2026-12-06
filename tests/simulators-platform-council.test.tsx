@@ -160,7 +160,7 @@ describe('LlmCouncilSim', () => {
     expect(within(verdict).getByText('$0.0129')).toBeInTheDocument();
   });
 
-  it('supports direct stage inspection pills, executive prompt switching, and reduced motion', async () => {
+  it('supports direct stage inspection pills and executive prompt switching', async () => {
     const user = userEvent.setup();
     render(<LlmCouncilSim />);
 
@@ -176,15 +176,26 @@ describe('LlmCouncilSim', () => {
     expect(
       within(screen.getByTestId('council-verdict-card')).getByText('$0.0114')
     ).toBeInTheDocument();
+  });
 
+  it('jumps directly to final verdict under prefers-reduced-motion on Run Deliberation and autoTriggerKey', async () => {
     setMatchMedia({ '(prefers-reduced-motion: reduce)': true });
+    const user = userEvent.setup();
     const { rerender, unmount } = render(<LlmCouncilSim autoTriggerKey={0} />);
-    const reducedStageButtons = screen.getAllByRole('button', { name: /Stage 1/i });
-    await user.click(reducedStageButtons[1]);
-    expect(screen.getAllByTestId('council-verdict-card')).toHaveLength(1);
 
+    expect(screen.queryByTestId('council-verdict-card')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Run Deliberation/i }));
+    expect(screen.getByTestId('council-verdict-card')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Stage 1/i }));
+    expect(screen.queryByTestId('council-verdict-card')).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Prompt/i })[1]);
     rerender(<LlmCouncilSim autoTriggerKey={1} />);
-    expect(screen.getAllByTestId('council-verdict-card')).toHaveLength(2);
+    expect(
+      within(screen.getByTestId('council-verdict-card')).getByText('$0.0114')
+    ).toBeInTheDocument();
     unmount();
   });
 });

@@ -30,6 +30,7 @@ registerMotionPlugins();
 
 function copyTextFallback(text: string): boolean {
   if (typeof document === 'undefined') return false;
+  const previousActive = document.activeElement as HTMLElement | null;
   const textarea = document.createElement('textarea');
   textarea.value = text;
   textarea.setAttribute('readonly', '');
@@ -54,6 +55,13 @@ function copyTextFallback(text: string): boolean {
     ok = false;
   } finally {
     textarea.remove();
+    if (
+      previousActive &&
+      previousActive !== textarea &&
+      typeof previousActive.focus === 'function'
+    ) {
+      previousActive.focus({ preventScroll: true });
+    }
   }
   return ok;
 }
@@ -127,6 +135,7 @@ export default function App() {
 
     window.addEventListener('scroll', scheduleChapterSync, { passive: true });
     window.addEventListener('resize', scheduleChapterSync, { passive: true });
+    scheduleChapterSync();
 
     return () => {
       window.removeEventListener('scroll', scheduleChapterSync);

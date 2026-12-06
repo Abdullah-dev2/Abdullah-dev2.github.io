@@ -329,4 +329,45 @@ describe('Full portfolio integration', () => {
       }
     }
   });
+
+  it('closes only CommandPalette on Escape when stacked above an open CaseStudyDrawer', async () => {
+    sessionStorage.setItem('ah_boot_seen', '1');
+    setMatchMedia({ '(prefers-reduced-motion: reduce)': true });
+    const user = userEvent.setup();
+
+    render(<App />);
+
+    const inspectButtons = screen.getAllByRole('button', {
+      name: /Inspect Architecture/i,
+    });
+    await user.click(inspectButtons[0]);
+
+    const drawer = screen.getByRole('dialog', {
+      name: FEATURED_SYSTEMS[0].title,
+    });
+    expect(drawer).toBeInTheDocument();
+
+    // Open CommandPalette on top of CaseStudyDrawer via Ctrl+K
+    await user.keyboard('{Control>}k{/Control}');
+    const palette = screen.getByRole('dialog', { name: /Command palette/i });
+    expect(palette).toBeInTheDocument();
+    expect(palette.parentElement).toHaveClass('z-[55]');
+
+    // First Escape closes only CommandPalette, leaving CaseStudyDrawer open
+    await user.keyboard('{Escape}');
+    expect(
+      screen.queryByRole('dialog', { name: /Command palette/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: FEATURED_SYSTEMS[0].title })
+    ).toBeInTheDocument();
+
+    // Second Escape closes CaseStudyDrawer
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: FEATURED_SYSTEMS[0].title })
+      ).not.toBeInTheDocument();
+    });
+  });
 });

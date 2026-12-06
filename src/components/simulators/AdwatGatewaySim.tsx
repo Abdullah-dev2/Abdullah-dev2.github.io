@@ -176,6 +176,8 @@ export function AdwatGatewaySim({ autoTriggerKey }: AdwatGatewaySimProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const pathRefs = useRef<Record<string, SVGPathElement | null>>({});
   const packetRefs = useRef<Record<string, SVGCircleElement | null>>({});
+  const costReadoutRef = useRef<HTMLElement | null>(null);
+  const latencyReadoutRef = useRef<HTMLElement | null>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const settleTimerRef = useRef<number | null>(null);
   const prevAutoKeyRef = useRef<number | undefined>(autoTriggerKey);
@@ -184,8 +186,6 @@ export function AdwatGatewaySim({ autoTriggerKey }: AdwatGatewaySimProps) {
   const seqRef = useRef<number>(1);
   const activeScenarioIdRef = useRef<AdwatScenario['id']>(initialScenario.id);
 
-  costValueRef.current = displayCostUsd;
-  latencyValueRef.current = displayLatencyMs;
   activeScenarioIdRef.current = activeScenarioId;
 
   const activeScenario =
@@ -230,6 +230,8 @@ export function AdwatGatewaySim({ autoTriggerKey }: AdwatGatewaySimProps) {
       });
 
     if (!canAnimateSvgPath) {
+      costValueRef.current = scenario.costUsd;
+      latencyValueRef.current = scenario.latencyMs;
       setIsTransiting(false);
       setDisplayCostUsd(scenario.costUsd);
       setDisplayLatencyMs(scenario.latencyMs);
@@ -245,6 +247,14 @@ export function AdwatGatewaySim({ autoTriggerKey }: AdwatGatewaySimProps) {
           if (circle) {
             circle.setAttribute('opacity', '0');
           }
+        }
+        costValueRef.current = scenario.costUsd;
+        latencyValueRef.current = scenario.latencyMs;
+        if (costReadoutRef.current) {
+          costReadoutRef.current.textContent = `$${scenario.costUsd.toFixed(4)}`;
+        }
+        if (latencyReadoutRef.current) {
+          latencyReadoutRef.current.textContent = `${scenario.latencyMs} ms`;
         }
         setDisplayCostUsd(scenario.costUsd);
         setDisplayLatencyMs(scenario.latencyMs);
@@ -326,8 +336,16 @@ export function AdwatGatewaySim({ autoTriggerKey }: AdwatGatewaySimProps) {
         duration: 0.48,
         ease: 'power2.out',
         onUpdate: () => {
-          setDisplayCostUsd(readoutProxy.cost);
-          setDisplayLatencyMs(Math.round(readoutProxy.latency));
+          const nextCost = readoutProxy.cost;
+          const nextLatency = Math.round(readoutProxy.latency);
+          costValueRef.current = nextCost;
+          latencyValueRef.current = nextLatency;
+          if (costReadoutRef.current) {
+            costReadoutRef.current.textContent = `$${nextCost.toFixed(4)}`;
+          }
+          if (latencyReadoutRef.current) {
+            latencyReadoutRef.current.textContent = `${nextLatency} ms`;
+          }
         },
       },
       0.08
@@ -641,6 +659,7 @@ export function AdwatGatewaySim({ autoTriggerKey }: AdwatGatewaySimProps) {
         <div className="px-4 py-3 sm:px-5">
           <dt className="font-mono text-[11px] text-slate">Route Latency</dt>
           <dd
+            ref={latencyReadoutRef}
             data-testid="gateway-latency-readout"
             className="mt-1 font-mono text-sm font-semibold tabular-nums text-signal"
           >
@@ -651,6 +670,7 @@ export function AdwatGatewaySim({ autoTriggerKey }: AdwatGatewaySimProps) {
         <div className="px-4 py-3 sm:px-5">
           <dt className="font-mono text-[11px] text-slate">Provider Credit</dt>
           <dd
+            ref={costReadoutRef}
             data-testid="gateway-cost-readout"
             className="mt-1 font-mono text-sm font-semibold tabular-nums text-telemetry"
           >

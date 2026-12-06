@@ -105,6 +105,13 @@ export function SeazeraSplitLens({ embedded = false }: SeazeraSplitLensProps) {
   };
 
   const handlePointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      activePointerIdRef.current !== null &&
+      typeof event.pointerId === 'number' &&
+      activePointerIdRef.current !== event.pointerId
+    ) {
+      return;
+    }
     isDraggingRef.current = false;
     activePointerIdRef.current = null;
     setIsDragging(false);

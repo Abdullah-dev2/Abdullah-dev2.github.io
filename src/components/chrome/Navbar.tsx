@@ -42,7 +42,7 @@ export function Navbar({
             onNavigate('hero');
           }}
           data-cursor="TOP"
-          className="group inline-flex min-w-0 items-center gap-2.5 rounded-lg text-left transition-colors focus-visible:outline-none"
+          className="group inline-flex min-w-0 items-center gap-2.5 rounded-lg text-left transition-colors"
         >
           <svg
             width="28"
@@ -82,7 +82,7 @@ export function Navbar({
               aria-hidden="true"
               className="pulse-telemetry h-1.5 w-1.5 rounded-full bg-telemetry"
             />
-            <span className="hidden xl:inline text-bone">{PROFILE.availability}</span>
+            <span className="sr-only xl:not-sr-only text-bone">{PROFILE.availability}</span>
           </span>
         </button>
 

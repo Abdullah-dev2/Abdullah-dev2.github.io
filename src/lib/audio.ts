@@ -110,6 +110,7 @@ class TactileSoundEngine {
    * Ascending harmonic chime keyed to simulation pipeline stage (1..4).
    */
   playStageChime(step: number): void {
+    if (!Number.isFinite(step)) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 

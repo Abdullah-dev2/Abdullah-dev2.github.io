@@ -1,0 +1,86 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 4566 >>
+stream
+BT /F2 20.0 Tf 1 0 0 1 48.0 748.0 Tm (ABDULLAH HUSSIEN) Tj ET
+BT /F2 11.0 Tf 1 0 0 1 48.0 732.0 Tm (AI Systems & Full-Stack Engineer) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 48.0 718.0 Tm (abdullahhussien200377@gmail.com  |  abdullahhussien.me  |  github.com/Abdullah-dev2) Tj ET
+BT /F1 9.0 Tf 1 0 0 1 48.0 706.0 Tm (linkedin.com/in/abdullah-hussein-0a7334258/) Tj ET
+1.00 w 48 698.0 m 564 698.0 l S
+BT /F2 10.5 Tf 1 0 0 1 48.0 684.0 Tm (SUMMARY) Tj ET
+0.70 w 48 680.0 m 564 680.0 l S
+BT /F1 9.3 Tf 1 0 0 1 48.0 667.0 Tm (AI Systems & Full-Stack Engineer building production multi-agent orchestration, enterprise AI) Tj ET
+BT /F1 9.3 Tf 1 0 0 1 48.0 655.0 Tm (gateways, 3D/IFC generative pipelines, and low-latency computer vision & RAG services with Python,) Tj ET
+BT /F1 9.3 Tf 1 0 0 1 48.0 643.0 Tm (FastAPI, TypeScript, React, and Docker.) Tj ET
+BT /F2 10.5 Tf 1 0 0 1 48.0 617.0 Tm (EXPERIENCE) Tj ET
+0.70 w 48 613.0 m 564 613.0 l S
+BT /F2 9.8 Tf 1 0 0 1 48.0 600.0 Tm (AI Systems & Full-Stack Engineer  -  Adwat Information Technology) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 587.5 Tm (- Architected the Adwat AI Platform & enterprise LLM gateway with multi-provider routing, cost) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 575.5 Tm (  telemetry, and guardrails.) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 563.5 Tm (- Built the Multi-Model LLM Council for consensus-driven synthesis, structured evaluation, and) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 551.5 Tm (  deterministic tool execution.) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 539.5 Tm (- Engineered the AI Fit-Out 3D/IFC Pipeline automating spatial layout synthesis, BIM/IFC) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 527.5 Tm (  interoperability, and 3D asset generation.) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 515.5 Tm (- Developed GoCare AI Agents & Recommender powering contextual care workflows and real-time) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 503.5 Tm (  recommendation.) Tj ET
+BT /F2 9.8 Tf 1 0 0 1 48.0 488.5 Tm (Computer Vision Engineer  -  Seazera Aquaculture) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 476.0 Tm (- Designed and deployed real-time aquaculture computer vision pipelines for biomass) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 464.0 Tm (  monitoring, detection, and telemetry.) Tj ET
+BT /F2 9.8 Tf 1 0 0 1 48.0 449.0 Tm (Coding Instructor  -  iSchool) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 436.5 Tm (- Mentored students in Python, algorithms, web fundamentals, and applied problem solving) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 424.5 Tm (  across structured project cohorts.) Tj ET
+BT /F2 10.5 Tf 1 0 0 1 48.0 398.5 Tm (KEY SYSTEMS & OPEN SOURCE) Tj ET
+0.70 w 48 394.5 m 564 394.5 l S
+BT /F2 9.5 Tf 1 0 0 1 48.0 381.5 Tm (Adwat AI Platform & Multi-Model LLM Council  \(Production\)) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 369.5 Tm (- Unified multi-agent orchestration, streaming inference, evaluation harnesses, and fallback) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 357.5 Tm (  routing across frontier LLMs.) Tj ET
+BT /F2 9.5 Tf 1 0 0 1 48.0 345.5 Tm (AI Fit-Out 3D/IFC Pipeline & GoCare AI Agents  \(Production\)) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 333.5 Tm (- End-to-end generative 3D/IFC geometry workflows and domain-grounded multi-agent assistants) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 321.5 Tm (  with recommendation ranking.) Tj ET
+BT /F2 9.5 Tf 1 0 0 1 48.0 309.5 Tm (AniBot  |  Medical RAG Chatbot  |  YOLO_MODEL  \(Open Source\)) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 297.5 Tm (- AniBot conversational AI assistant; Medical RAG Chatbot with grounded vector retrieval;) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 285.5 Tm (  YOLO_MODEL object detection inference.) Tj ET
+BT /F2 10.5 Tf 1 0 0 1 48.0 259.5 Tm (EDUCATION & HONORS) Tj ET
+0.70 w 48 255.5 m 564 255.5 l S
+BT /F2 9.6 Tf 1 0 0 1 48.0 242.5 Tm (B.Sc. in Artificial Intelligence  -  Kafr El-Sheikh University \(2025\)) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 229.5 Tm (- Microsoft Learn Student Ambassadors \(LSA\) - Best Head recognition for technical community) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 217.5 Tm (  leadership.) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 58.0 205.5 Tm (- IBM Digital Egypt Pioneers Initiative \(DEPI\) - Ranked Top 10 in Egypt.) Tj ET
+BT /F2 10.5 Tf 1 0 0 1 48.0 179.5 Tm (TECHNICAL STACK) Tj ET
+0.70 w 48 175.5 m 564 175.5 l S
+BT /F1 9.2 Tf 1 0 0 1 48.0 162.5 Tm (AI & ML:  LLM Orchestration, Multi-Agent Systems, RAG, LangGraph, PyTorch, YOLO, OpenCV, FastAPI,) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 48.0 150.5 Tm (Vector Search) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 48.0 138.5 Tm (Engineering:  Python, TypeScript, React, Next.js, Node.js, Three.js / WebGL, PostgreSQL, Redis,) Tj ET
+BT /F1 9.2 Tf 1 0 0 1 48.0 126.5 Tm (Docker, GitHub Actions) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000000327 00000 n 
+0000000402 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+5020
+%%EOF

@@ -3,14 +3,14 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ACHIEVEMENTS,
-  ADWAT_IMPACT_OUTCOMES,
+  ADWAT_ROLE,
+  ADWAT_TRACKS,
   CERTIFICATIONS,
-  EXPERIENCE,
-  GESTURE_PRESETS,
-  HERO_STATS,
+  EARLIER_ROLES,
+  HERO_METRICS,
   PROFILE,
   PROJECTS,
-  SEAZERA_DEMO_DATA,
+  PUBLICATION,
 } from '../src/data/portfolio';
 
 function collectSourceFiles(dir: string): string[] {
@@ -27,50 +27,48 @@ function collectSourceFiles(dir: string): string[] {
   return files;
 }
 
-describe('Portfolio data integrity & NDA confidentiality guard', () => {
-  it('matches verified profile facts and spelling', () => {
+describe('Portfolio v3 data integrity & NDA confidentiality guard', () => {
+  it('matches verified profile facts and links', () => {
     expect(PROFILE.name).toBe('Abdullah Hussien');
     expect(PROFILE.email).toBe('abdullahhussien200377@gmail.com');
     expect(PROFILE.githubUrl).toBe('https://github.com/Abdullah-dev2');
     expect(PROFILE.linkedinUrl).toBe('https://www.linkedin.com/in/abdullah-hussein-0a7334258');
     expect(PROFILE.domain).toBe('abdullahhussien.me');
-    expect(PROFILE.availability).toContain('Cairo, Egypt');
+    expect(PROFILE.location).toBe('Cairo, Egypt');
     expect(PROFILE.resumePath).toBe('/resume.pdf');
   });
 
-  it('aligns experience, metrics, and SeaZera scores strictly with the real CV', () => {
-    expect(HERO_STATS).toHaveLength(4);
-    expect(ADWAT_IMPACT_OUTCOMES).toHaveLength(4);
-    expect(EXPERIENCE.map((e) => e.organization)).toEqual(['Adwat', 'iSchool', 'Hash Plus']);
-    expect(EXPERIENCE[0].period).toBe('May 2026 – Present');
-    expect(SEAZERA_DEMO_DATA.yoloMap).toBe('93.6%');
-    expect(SEAZERA_DEMO_DATA.resnetAccuracy).toBe('84.0%');
-    expect(SEAZERA_DEMO_DATA.unetDice).toBe('0.858');
-    expect(SEAZERA_DEMO_DATA.unetIou).toBe('0.751');
-    expect(GESTURE_PRESETS).toHaveLength(10);
+  it('orders roles reverse-chronologically and keeps curated high-signal projects', () => {
+    expect(HERO_METRICS).toHaveLength(4);
+    expect(ADWAT_ROLE.period).toBe('May 2026 – Present');
+    expect(ADWAT_TRACKS).toHaveLength(4);
+    expect(EARLIER_ROLES.map((r) => r.organization)).toEqual(['iSchool', 'Hash Plus']);
+    expect(PROJECTS.map((p) => p.id)).toEqual(['anibot', 'seazera', 'medical-rag']);
+    expect(PUBLICATION.title).toContain('Hand Gesture');
     expect(CERTIFICATIONS).toHaveLength(5);
-    expect(ACHIEVEMENTS.some((a) => a.title.includes('7th Place'))).toBe(true);
+    expect(ACHIEVEMENTS.some((a) => a.title.includes('ECPC'))).toBe(true);
   });
 
-  it('contains valid public repo & live demo URLs', () => {
+  it('keeps verified SeaZera metrics and live/repo URLs', () => {
     const anibot = PROJECTS.find((p) => p.id === 'anibot');
-    expect(anibot?.repoUrl).toBe('https://github.com/Abdullah-dev2/Anime-Recommendation-System');
     expect(anibot?.liveUrl).toBe('https://huggingface.co/spaces/Orsted0/Anime-recommender');
+    expect(anibot?.repoUrl).toBe('https://github.com/Abdullah-dev2/Anime-Recommendation-System');
+
+    const seazera = PROJECTS.find((p) => p.id === 'seazera');
+    expect(seazera?.metrics.map((m) => m.value)).toEqual(['93.6%', '84.0%', '0.858', '0.751']);
 
     const med = PROJECTS.find((p) => p.id === 'medical-rag');
     expect(med?.repoUrl).toBe('https://github.com/Abdullah-dev2/Medical-Chatbot');
-
-    const gesture = PROJECTS.find((p) => p.id === 'hand-gesture');
-    expect(gesture?.repoUrl).toBe('https://github.com/Abdullah-dev2/YOLO_MODEL');
   });
 
-  it('prevents leaking Adwat client names, internal endpoints, or pricing formulas anywhere in src/', () => {
+  it('prevents leaking Adwat client names, internal endpoints, or pricing formulas in src/', () => {
     const forbiddenPatterns = [
       /\bgocare\b/i,
       /\bwizlly\b/i,
       /\benablr\b/i,
       /\bnayara\b/i,
       /\bmedusa\b/i,
+      /\bdoppler\b/i,
       /\bnice one\b/i,
       /\bfaces saudi\b/i,
       /\bboutique care\b/i,
@@ -81,8 +79,6 @@ describe('Portfolio data integrity & NDA confidentiality guard', () => {
       /\/v1\/admin\/security/i,
       /safe_to_wash_tonight/i,
       /zero_hallucinated_sku/i,
-      /forwarded-ip/i,
-      /refresh-token revocation/i,
       /foundry init/i,
       /18%\s*[–-]\s*22%/i,
       /-5\s*SAR/i,

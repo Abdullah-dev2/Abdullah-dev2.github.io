@@ -98,7 +98,7 @@ export function SystemsSection({
       className="relative border-t border-[var(--border-hairline)] bg-void py-20 sm:py-28"
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 lg:pr-36">
-        <header className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2
               id="systems-heading"
@@ -117,7 +117,7 @@ export function SystemsSection({
           <p className="shrink-0 font-mono text-xs tabular-nums text-slate">
             {FEATURED_SYSTEMS.length} Production Case Studies · Interactive Simulations
           </p>
-        </header>
+        </div>
 
         <div className="divide-y divide-[var(--border-hairline)]">
           {FEATURED_SYSTEMS.map((system, idx) => {

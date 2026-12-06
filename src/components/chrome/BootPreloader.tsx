@@ -133,7 +133,7 @@ export function BootPreloader({ onComplete }: BootPreloaderProps) {
       role="status"
       aria-label="Initializing portfolio"
       style={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-void px-6 select-none"
+      className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-void px-6 select-none"
     >
       <div className="flex flex-col items-center gap-6">
         <svg

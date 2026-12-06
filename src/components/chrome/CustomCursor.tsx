@@ -21,6 +21,7 @@ function isCursorEligible(): boolean {
 export function CustomCursor() {
   const [eligible, setEligible] = useState<boolean>(() => isCursorEligible());
   const [cursorLabel, setCursorLabel] = useState<string>('');
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const dotRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<HTMLDivElement | null>(null);
   const lastLabelRef = useRef<string>('');
@@ -111,7 +112,20 @@ export function CustomCursor() {
         document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
       };
     },
-    { dependencies: [eligible] }
+    { scope: rootRef, dependencies: [eligible] }
+  );
+
+  useGSAP(
+    () => {
+      if (!eligible || !dotRef.current) return;
+      gsap.to(dotRef.current, {
+        scale: cursorLabel.length > 0 ? 0 : 1,
+        duration: 0.14,
+        ease: 'power2.out',
+        overwrite: 'auto',
+      });
+    },
+    { scope: rootRef, dependencies: [eligible, cursorLabel] }
   );
 
   if (!eligible) {
@@ -122,16 +136,15 @@ export function CustomCursor() {
 
   return (
     <div
+      ref={rootRef}
       data-testid="custom-cursor"
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[70]"
     >
       <div
         ref={dotRef}
-        className={[
-          'fixed left-0 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal opacity-0 transition-transform duration-150',
-          hasLabel ? 'h-0 w-0 scale-0' : 'h-2 w-2 scale-100',
-        ].join(' ')}
+        data-testid="custom-cursor-dot"
+        className="fixed left-0 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal opacity-0 transition-[opacity,background-color] duration-150"
       />
 
       <div

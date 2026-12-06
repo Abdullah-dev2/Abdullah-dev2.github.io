@@ -4,6 +4,7 @@ import { Check, Lock, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { FeaturedSystem } from '../../data/portfolio';
 import { prefersReducedMotion, registerMotionPlugins } from '../../lib/motion';
+import { trapFocusOnTab } from './modalFocus';
 
 registerMotionPlugins();
 
@@ -20,9 +21,13 @@ export function CaseStudyDrawer({ system, onClose }: CaseStudyDrawerProps) {
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const isOpen = Boolean(system);
 
   useEffect(() => {
-    if (!system) return;
+    if (!isOpen) return;
 
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
@@ -35,7 +40,11 @@ export function CaseStudyDrawer({ system, onClose }: CaseStudyDrawerProps) {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key === 'Tab') {
+        trapFocusOnTab(event, drawerRef.current);
       }
     };
 
@@ -47,7 +56,7 @@ export function CaseStudyDrawer({ system, onClose }: CaseStudyDrawerProps) {
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus?.();
     };
-  }, [system, onClose]);
+  }, [isOpen]);
 
   useGSAP(
     () => {

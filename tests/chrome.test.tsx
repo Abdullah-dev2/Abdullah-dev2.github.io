@@ -147,6 +147,57 @@ describe('Interactive chrome components', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('preserves typed search query across parent re-renders with fresh onClose callbacks and traps Tab focus', async () => {
+    const user = userEvent.setup();
+    const firstOnClose = vi.fn();
+    const secondOnClose = vi.fn();
+
+    const { rerender } = render(
+      <>
+        <button type="button">Outside Control</button>
+        <CommandPalette
+          isOpen={true}
+          onClose={firstOnClose}
+          onNavigate={vi.fn()}
+          onInspectSystem={vi.fn()}
+          onCopyEmail={vi.fn()}
+          soundEnabled={false}
+          onToggleSound={vi.fn()}
+        />
+      </>
+    );
+
+    const input = screen.getByPlaceholderText(/jump to a system/i);
+    await user.type(input, 'Council');
+    expect(input).toHaveValue('Council');
+
+    rerender(
+      <>
+        <button type="button">Outside Control</button>
+        <CommandPalette
+          isOpen={true}
+          onClose={secondOnClose}
+          onNavigate={vi.fn()}
+          onInspectSystem={vi.fn()}
+          onCopyEmail={vi.fn()}
+          soundEnabled={false}
+          onToggleSound={vi.fn()}
+        />
+      </>
+    );
+
+    expect(screen.getByPlaceholderText(/jump to a system/i)).toHaveValue('Council');
+
+    await user.tab({ shift: true });
+    expect(screen.getByRole('dialog')).toContainElement(
+      document.activeElement as HTMLElement | null
+    );
+
+    await user.keyboard('{Escape}');
+    expect(firstOnClose).not.toHaveBeenCalled();
+    expect(secondOnClose).toHaveBeenCalledTimes(1);
+  });
+
   it('renders fallback UI when ErrorBoundary catches a child crash', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     function BrokenCanvas(): null {
@@ -326,7 +377,9 @@ describe('Navigation, ChapterRail, BootPreloader, and CustomCursor', () => {
     const onComplete = vi.fn();
     render(<BootPreloader onComplete={onComplete} />);
 
-    expect(screen.getByTestId('boot-preloader')).toBeInTheDocument();
+    const preloader = screen.getByTestId('boot-preloader');
+    expect(preloader).toBeInTheDocument();
+    expect(preloader).toHaveClass('z-[60]');
     await waitFor(
       () => {
         expect(onComplete).toHaveBeenCalledTimes(1);
@@ -357,6 +410,7 @@ describe('Navigation, ChapterRail, BootPreloader, and CustomCursor', () => {
       </div>
     );
     expect(screen.getByTestId('custom-cursor')).toBeInTheDocument();
+    expect(screen.getByTestId('custom-cursor-dot')).not.toHaveClass('transition-transform');
 
     fireEvent.mouseMove(screen.getByRole('button', { name: 'Explore' }), {
       clientX: 120,

@@ -28,6 +28,7 @@ import {
 } from '../../data/portfolio';
 import { soundEngine } from '../../lib/audio';
 import { prefersReducedMotion, registerMotionPlugins } from '../../lib/motion';
+import { trapFocusOnTab } from './modalFocus';
 
 registerMotionPlugins();
 
@@ -109,6 +110,8 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const commands = useMemo<CommandEntry[]>(() => {
     const anibotLiveUrl =
@@ -126,7 +129,7 @@ export function CommandPalette({
       run: () => {
         soundEngine.playTick();
         onInspectSystem(sys);
-        onClose();
+        onCloseRef.current();
       },
     }));
 
@@ -141,7 +144,7 @@ export function CommandPalette({
       run: () => {
         soundEngine.playTick();
         onNavigate(ch.id);
-        onClose();
+        onCloseRef.current();
       },
     }));
 
@@ -157,7 +160,7 @@ export function CommandPalette({
         run: () => {
           soundEngine.playTick();
           openExternalUrl(anibotLiveUrl);
-          onClose();
+          onCloseRef.current();
         },
       },
       {
@@ -171,7 +174,7 @@ export function CommandPalette({
         run: () => {
           soundEngine.playTick();
           openExternalUrl(PROFILE.githubUrl);
-          onClose();
+          onCloseRef.current();
         },
       },
       {
@@ -185,7 +188,7 @@ export function CommandPalette({
         run: () => {
           soundEngine.playTick();
           openExternalUrl(PROFILE.linkedinUrl);
-          onClose();
+          onCloseRef.current();
         },
       },
       {
@@ -199,7 +202,7 @@ export function CommandPalette({
         run: () => {
           soundEngine.playConfirm();
           onCopyEmail();
-          onClose();
+          onCloseRef.current();
         },
       },
       {
@@ -213,7 +216,7 @@ export function CommandPalette({
         run: () => {
           soundEngine.playConfirm();
           triggerResumeDownload();
-          onClose();
+          onCloseRef.current();
         },
       },
       {
@@ -226,13 +229,13 @@ export function CommandPalette({
         icon: 'sound',
         run: () => {
           onToggleSound();
-          onClose();
+          onCloseRef.current();
         },
       },
     ];
 
     return [...systemCommands, ...chapterCommands, ...utilityCommands];
-  }, [onClose, onCopyEmail, onInspectSystem, onNavigate, onToggleSound, soundEnabled]);
+  }, [onCopyEmail, onInspectSystem, onNavigate, onToggleSound, soundEnabled]);
 
   const filtered = useMemo(() => {
     if (!query.trim()) return commands;
@@ -260,7 +263,11 @@ export function CommandPalette({
     const handleGlobalKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key === 'Tab') {
+        trapFocusOnTab(event, panelRef.current);
       }
     };
 
@@ -272,7 +279,7 @@ export function CommandPalette({
       document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   useEffect(() => {
     const el = itemRefs.current[activeIndex];

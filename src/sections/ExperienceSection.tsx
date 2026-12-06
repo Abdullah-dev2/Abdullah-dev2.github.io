@@ -1,103 +1,160 @@
-import { ADWAT_ROLE, ADWAT_TRACKS, EARLIER_ROLES, PROFILE } from '../data/portfolio';
+import { Award, GraduationCap, ShieldCheck } from 'lucide-react';
+import {
+  ACHIEVEMENTS,
+  CERTIFICATIONS,
+  EDUCATION,
+  EXPERIENCE,
+  SKILL_GROUPS,
+} from '../data/portfolio';
+import { SpotlightCard } from '../components/ui/SpotlightCard';
 
 export function ExperienceSection() {
   return (
     <section
       id="experience"
       aria-labelledby="experience-heading"
-      className="relative z-10 py-10 sm:py-12"
+      className="relative z-10 py-12 sm:py-14"
     >
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10">
-          {/* Left rail heading */}
-          <div className="lg:col-span-3">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
             <h2
               id="experience-heading"
-              className="text-2xl font-bold tracking-[-0.025em] text-ink lg:sticky lg:top-20"
+              className="text-balance font-display text-3xl font-extrabold tracking-[-0.025em] text-ink sm:text-4xl"
             >
-              Experience
+              Experience &amp; background
             </h2>
+            <p className="mt-2.5 max-w-[50ch] text-pretty text-base text-ink-secondary">
+              Production AI engineering paired with mentoring over 400 students in Python and
+              computer vision.
+            </p>
           </div>
+          <p className="shrink-0 text-xs font-medium text-ink-muted">
+            B.Sc. Artificial Intelligence · 2025
+          </p>
+        </div>
 
-          {/* Right editorial timeline */}
-          <div className="lg:col-span-9">
-            {/* Primary current role: Adwat */}
-            <article className="border-t border-[var(--rule-strong)] pt-6">
-              <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline">
-                <div>
-                  <h3 className="text-xl font-bold tracking-[-0.02em] text-ink">
-                    {ADWAT_ROLE.organization}
-                  </h3>
-                  <p className="mt-0.5 text-sm font-medium text-navy">{ADWAT_ROLE.role}</p>
+        {/* Compact, scannable hairline experience list */}
+        <SpotlightCard as="div" className="mt-8 divide-y divide-[var(--border-hairline)]">
+          {EXPERIENCE.map((entry) => (
+            <article key={entry.id} className="grid grid-cols-1 gap-4 p-5 sm:p-6 lg:grid-cols-12 lg:gap-8">
+              <div className="lg:col-span-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-medium tabular-nums text-ink-secondary">
+                    {entry.period}
+                  </span>
+                  {entry.current ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald">
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald" />
+                      Current
+                    </span>
+                  ) : null}
                 </div>
-                <div className="flex items-center gap-3 text-xs text-ink-muted sm:text-right">
-                  <span className="font-mono tabular-nums">{ADWAT_ROLE.period}</span>
-                  <span aria-hidden="true" className="h-3 w-px bg-[var(--rule-strong)]" />
-                  <span>{ADWAT_ROLE.location}</span>
-                </div>
+                <h3 className="mt-1.5 font-display text-xl font-bold text-ink">
+                  {entry.organization}
+                </h3>
+                <p className="mt-0.5 text-sm font-medium text-cobalt">
+                  {entry.role}
+                  {entry.team ? ` · ${entry.team}` : ''}
+                </p>
+                <p className="mt-1 text-xs text-ink-muted">{entry.location}</p>
               </div>
 
-              <p className="mt-4 max-w-[62ch] text-pretty text-[15px] leading-relaxed text-ink-secondary">
-                {ADWAT_ROLE.intro}
-              </p>
-
-              {/* High-level NDA-safe outcomes ledger */}
-              <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 border-t border-[var(--rule)] pt-6 sm:grid-cols-2">
-                {ADWAT_TRACKS.map((track) => (
-                  <div key={track.area}>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <h4 className="text-sm font-semibold text-ink">{track.area}</h4>
-                      <span className="shrink-0 font-mono text-xs font-medium tabular-nums text-navy">
-                        {track.headlineMetric}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-pretty text-sm leading-relaxed text-ink-secondary">
-                      {track.summary}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <p className="mt-5 text-pretty text-xs text-ink-muted">
-                Client names and internal architectures are omitted here. Complete project history
-                is in the{' '}
-                <a
-                  href={PROFILE.resumePath}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-navy underline decoration-navy/40 underline-offset-2 transition-colors hover:text-navy-hover"
-                >
-                  resume&nbsp;PDF
-                </a>
-                .
-              </p>
-            </article>
-
-            {/* Earlier teaching & mentoring roles */}
-            {EARLIER_ROLES.map((entry) => (
-              <article
-                key={entry.id}
-                className="mt-6 border-t border-[var(--rule)] pt-5"
-              >
-                <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-baseline">
-                  <div>
-                    <h3 className="text-lg font-bold tracking-[-0.015em] text-ink">
-                      {entry.organization}
-                    </h3>
-                    <p className="mt-0.5 text-sm font-medium text-navy">{entry.role}</p>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-ink-muted sm:text-right">
-                    <span className="font-mono tabular-nums">{entry.period}</span>
-                    <span aria-hidden="true" className="h-3 w-px bg-[var(--rule-strong)]" />
-                    <span>{entry.location}</span>
-                  </div>
-                </div>
-                <p className="mt-3 max-w-[62ch] text-pretty text-sm leading-relaxed text-ink-secondary">
+              <div className="lg:col-span-8">
+                <p className="max-w-[52ch] text-pretty text-sm leading-relaxed text-ink">
                   {entry.summary}
                 </p>
-              </article>
+                <ul className="mt-3.5 space-y-2">
+                  {entry.highlights.map((bullet) => (
+                    <li
+                      key={bullet}
+                      className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-secondary"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-cobalt/70"
+                      />
+                      <span className="max-w-[52ch] text-pretty">{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))}
+        </SpotlightCard>
+
+        {/* Clean typographic technical skills matrix (zero pill soup) */}
+        <SpotlightCard as="div" className="mt-6 p-5 sm:p-6">
+          <h3 className="font-display text-xl font-bold text-ink">Technical toolkit</h3>
+          <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-4 border-t border-[var(--border-hairline)] pt-5 md:grid-cols-2">
+            {SKILL_GROUPS.map((group) => (
+              <div key={group.category} className="pb-1">
+                <dt className="text-xs font-semibold text-cobalt">{group.category}</dt>
+                <dd className="mt-1 max-w-[48ch] text-pretty text-sm leading-relaxed text-ink-secondary">
+                  {group.items}
+                </dd>
+              </div>
             ))}
-          </div>
+          </dl>
+        </SpotlightCard>
+
+        {/* Balanced dual credential plates with unified cobalt issuer styling */}
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <SpotlightCard as="div" className="p-5 sm:p-6">
+            <div className="flex items-center gap-2.5">
+              <GraduationCap className="h-5 w-5 text-cobalt" aria-hidden="true" />
+              <h3 className="font-display text-xl font-bold text-ink">
+                Education &amp; achievements
+              </h3>
+            </div>
+
+            <div className="mt-5 border-b border-[var(--border-hairline)] pb-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-display text-base font-bold text-ink">{EDUCATION.degree}</p>
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                  {EDUCATION.period}
+                </span>
+              </div>
+              <p className="mt-1 text-sm font-medium text-cobalt">{EDUCATION.school}</p>
+              <p className="mt-1.5 max-w-[46ch] text-pretty text-xs leading-relaxed text-ink-secondary">
+                {EDUCATION.note}
+              </p>
+            </div>
+
+            <ul className="mt-4 divide-y divide-[var(--border-hairline)]">
+              {ACHIEVEMENTS.map((item) => (
+                <li key={item.title} className="flex items-start gap-3 py-3 first:pt-1 last:pb-0">
+                  <Award className="mt-0.5 h-4 w-4 shrink-0 text-cobalt" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-ink">{item.title}</p>
+                    <p className="mt-0.5 text-xs text-ink-secondary">{item.context}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </SpotlightCard>
+
+          <SpotlightCard as="div" className="p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="h-5 w-5 text-cobalt" aria-hidden="true" />
+                <h3 className="font-display text-xl font-bold text-ink">Certifications</h3>
+              </div>
+              <span className="text-xs text-ink-muted">{CERTIFICATIONS.length} completed</span>
+            </div>
+
+            <ul className="mt-5 divide-y divide-[var(--border-hairline)]">
+              {CERTIFICATIONS.map((cert) => (
+                <li
+                  key={cert.title}
+                  className="flex flex-col justify-between gap-1 py-3.5 first:pt-1 last:pb-0 sm:flex-row sm:items-baseline sm:gap-4"
+                >
+                  <span className="text-sm font-semibold text-ink">{cert.title}</span>
+                  <span className="shrink-0 text-xs font-medium text-cobalt">{cert.issuer}</span>
+                </li>
+              ))}
+            </ul>
+          </SpotlightCard>
         </div>
       </div>
     </section>

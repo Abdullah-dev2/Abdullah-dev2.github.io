@@ -1,168 +1,177 @@
-import { ArrowUpRight, Check, Copy, Download } from 'lucide-react';
-import { HERO_METRICS, PROFILE } from '../data/portfolio';
+import { useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import {
+  ArrowDownRight,
+  Check,
+  Copy,
+  Download,
+  Github,
+  Linkedin,
+  Sparkles,
+} from 'lucide-react';
+import { HERO_STATS, PROFILE } from '../data/portfolio';
+import { prefersReducedMotion } from '../lib/motion';
+import { MagneticButton } from '../components/ui/MagneticButton';
+import { triggerFluidBloom } from '../components/canvas/FluidInkCanvas';
 
 export interface HeroSectionProps {
+  onExploreWork: () => void;
   onCopyEmail: () => void;
-  emailCopied: boolean;
-  copyError: boolean;
+  onSwirlInk?: () => void;
+  emailCopied?: boolean;
 }
 
-export function HeroSection({ onCopyEmail, emailCopied, copyError }: HeroSectionProps) {
+export function HeroSection({
+  onExploreWork,
+  onCopyEmail,
+  onSwirlInk,
+  emailCopied = false,
+}: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+      gsap.from('.hero-enter', {
+        y: 16,
+        duration: 0.65,
+        stagger: 0.06,
+        ease: 'power3.out',
+        clearProps: 'transform',
+      });
+    },
+    { scope: sectionRef }
+  );
+
   return (
     <section
-      id="top"
+      id="hero"
+      ref={sectionRef}
       aria-label="Introduction"
-      className="relative z-10 flex flex-col justify-center pb-10 pt-20 sm:pb-12 sm:pt-24 lg:min-h-[min(92svh,700px)] lg:pb-12 lg:pt-24"
+      className="relative z-10 pt-24 pb-12 sm:pt-28 sm:pb-14 lg:pt-32 lg:pb-16"
     >
-      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12 md:gap-8 lg:gap-12">
-          {/* Left editorial column with soft invisible-edge reading veil */}
-          <div className="hero-prose-veil -mx-4 px-4 py-3 md:col-span-7 lg:col-span-8">
-            {/* Compact mobile portrait lockup so full face + intro + metrics fit cleanly on 360px/390px screens */}
-            <div className="mb-5 flex items-center gap-4 md:hidden">
-              <div className="portrait-mat h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-white bg-white p-0.5">
-                <picture>
-                  <source srcSet={PROFILE.portraitWebp} type="image/webp" />
-                  <img
-                    src={PROFILE.portraitFallback}
-                    alt={PROFILE.portraitAlt}
-                    width={160}
-                    height={160}
-                    loading="eager"
-                    decoding="async"
-                    className="h-full w-full rounded-[6px] object-cover object-top"
-                  />
-                </picture>
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-ink">
-                  {PROFILE.role} at {PROFILE.currentOrg}
-                </p>
-                <p className="mt-0.5 text-xs text-ink-secondary">{PROFILE.location}</p>
-                <p className="mt-0.5 text-xs text-ink-muted">{PROFILE.workMode}</p>
-              </div>
-            </div>
-
-            {/* Quiet tablet/desktop location bar */}
-            <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-secondary md:flex">
-              <span className="font-medium text-ink">{PROFILE.location}</span>
-              <span aria-hidden="true" className="h-3.5 w-px bg-[var(--rule-strong)]" />
-              <span>{PROFILE.workMode}</span>
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left: Instant HR-friendly positioning */}
+          <div className="lg:col-span-7">
+            <p className="hero-enter inline-flex items-center gap-2 text-sm font-medium text-ink-secondary">
+              <span
+                aria-hidden="true"
+                className="pulse-availability h-2 w-2 shrink-0 rounded-full bg-emerald"
+              />
+              <span>{PROFILE.availability}</span>
             </p>
 
-            <h1 className="text-balance text-[clamp(2.25rem,5.2vw,3.85rem)] font-extrabold leading-[1.04] tracking-[-0.035em] text-ink md:mt-4">
-              {PROFILE.name}
+            <h1 className="hero-enter mt-5 text-balance font-display text-[clamp(2.4rem,5.4vw,4.45rem)] font-extrabold leading-[1.03] tracking-[-0.03em] text-ink">
+              {PROFILE.headline}
             </h1>
 
-            <p className="mt-3 max-w-[44ch] text-pretty text-lg font-medium leading-[1.38] tracking-[-0.015em] text-ink sm:mt-4 sm:text-[1.35rem]">
-              {PROFILE.lead}
+            <p className="hero-enter mt-6 max-w-[49ch] text-pretty text-base leading-relaxed text-ink-secondary sm:text-lg">
+              {PROFILE.summary}
             </p>
 
-            <p className="mt-3 max-w-[56ch] text-pretty text-[15px] leading-relaxed text-ink-secondary sm:text-base">
-              {PROFILE.bio}
-            </p>
+            <div className="hero-enter mt-8 flex flex-wrap items-center gap-3">
+              <MagneticButton variant="primary" onClick={onExploreWork}>
+                <span>View selected work</span>
+                <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+              </MagneticButton>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:mt-7">
-              <a
+              <MagneticButton
+                as="a"
                 href={PROFILE.resumePath}
                 download="Abdullah-Hussien-CV.pdf"
-                className="inline-flex items-center gap-2 rounded-md bg-navy px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-hover active:scale-[0.98]"
+                variant="secondary"
               >
-                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Download resume</span>
+              </MagneticButton>
+            </div>
+
+            {/* Direct 1-click recruiter links above the fold */}
+            <div className="hero-enter mt-7 flex flex-wrap items-center gap-x-5 gap-y-2.5 text-sm text-ink-secondary">
+              <a
+                href={PROFILE.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-cobalt hover:underline"
+              >
+                <Linkedin className="h-4 w-4" aria-hidden="true" />
+                <span>LinkedIn</span>
+              </a>
+
+              <a
+                href={PROFILE.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-cobalt hover:underline"
+              >
+                <Github className="h-4 w-4" aria-hidden="true" />
+                <span>GitHub</span>
               </a>
 
               <button
                 type="button"
                 onClick={onCopyEmail}
-                className="inline-flex items-center gap-2 rounded-md border border-[var(--rule-strong)] bg-surface/90 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-navy/50 hover:text-navy active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 rounded-md font-medium transition-colors hover:text-cobalt hover:underline"
               >
                 {emailCopied ? (
-                  <>
-                    <Check className="h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
-                    <span>Email copied</span>
-                  </>
+                  <Check className="h-3.5 w-3.5 text-emerald" aria-hidden="true" />
                 ) : (
-                  <>
-                    <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>Copy email</span>
-                  </>
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
+                <span className="break-all sm:break-normal">{PROFILE.email}</span>
               </button>
-            </div>
-
-            {copyError ? (
-              <p
-                role="alert"
-                className="mt-2.5 text-xs font-medium text-oxblood"
-              >
-                Clipboard access was blocked. Copy manually:{' '}
-                <span className="font-mono select-all">{PROFILE.email}</span>
-              </p>
-            ) : null}
-
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-secondary">
-              <a
-                href={PROFILE.linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-ink transition-colors hover:text-navy hover:underline"
-              >
-                <span>LinkedIn</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-              </a>
-              <a
-                href={PROFILE.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-ink transition-colors hover:text-navy hover:underline"
-              >
-                <span>GitHub</span>
-                <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-              </a>
-              <a
-                href={`mailto:${PROFILE.email}`}
-                className="font-mono text-[13px] text-ink-secondary transition-colors hover:text-navy hover:underline"
-              >
-                {PROFILE.email}
-              </a>
             </div>
           </div>
 
-          {/* Right editorial portrait with integrated white plate caption (prevents background tick overlap) */}
-          <figure className="hidden md:col-span-5 md:block lg:col-span-4">
-            <div className="portrait-mat ml-auto max-w-[290px] overflow-hidden rounded-lg border border-white bg-white p-1.5 pb-2.5 lg:max-w-[305px]">
-              <picture>
-                <source srcSet={PROFILE.portraitWebp} type="image/webp" />
-                <img
-                  src={PROFILE.portraitFallback}
-                  alt={PROFILE.portraitAlt}
-                  width={960}
-                  height={960}
-                  loading="eager"
-                  decoding="async"
-                  className="aspect-[4/4.4] w-full rounded-[5px] object-cover object-top"
-                />
-              </picture>
-              <figcaption className="mt-2 flex items-center justify-between px-1 text-xs text-ink-muted">
-                <span>
-                  {PROFILE.role}, {PROFILE.currentOrg}
-                </span>
-                <span className="font-mono tabular-nums">B.Sc. 2025</span>
+          {/* Right: Real editorial daylight portrait */}
+          <div className="hero-enter lg:col-span-5">
+            <figure className="mx-auto max-w-sm lg:ml-auto lg:mr-0">
+              <div className="portrait-frame overflow-hidden rounded-2xl border border-white/80 bg-white p-1.5">
+                <picture>
+                  <source srcSet={PROFILE.portraitWebp} type="image/webp" />
+                  <img
+                    src={PROFILE.portraitFallback}
+                    alt={PROFILE.portraitAlt}
+                    width={960}
+                    height={960}
+                    loading="eager"
+                    decoding="async"
+                    className="aspect-[4/4.3] w-full rounded-xl object-cover object-top"
+                  />
+                </picture>
+              </div>
+              <figcaption className="mt-3 flex items-center justify-between gap-3 px-1 text-xs text-ink-muted">
+                <span>AI Engineer · Adwat</span>
+                <button
+                  type="button"
+                  onClick={() => (onSwirlInk ? onSwirlInk() : triggerFluidBloom())}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-white/80 px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:border-cobalt/40 hover:text-cobalt"
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <span>Swirl background</span>
+                </button>
               </figcaption>
-            </div>
-          </figure>
+            </figure>
+          </div>
         </div>
 
-        {/* Open-paper hairline key metrics strip */}
-        <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-[var(--rule)] bg-paper/82 py-4 backdrop-blur-[2px] sm:mt-9 md:grid-cols-4 md:gap-x-8 md:py-5">
-          {HERO_METRICS.map((metric) => (
-            <div key={metric.label} className="flex flex-col">
-              <dt className="text-xs font-medium text-ink-secondary">{metric.label}</dt>
-              <dd className="order-first font-mono text-2xl font-medium tracking-[-0.03em] tabular-nums text-ink sm:text-[1.65rem]">
-                {metric.value}
+        {/* Verified outcome-first strip (4 real CV metrics) */}
+        <dl className="hero-enter mt-10 grid grid-cols-2 divide-y divide-[var(--border-hairline)] border-y border-[var(--border-hairline)] bg-white/62 backdrop-blur-sm sm:mt-12 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          {HERO_STATS.map((stat, idx) => (
+            <div
+              key={stat.label}
+              className={[
+                'px-4 py-5 sm:px-6',
+                idx % 2 === 1 ? 'border-l border-[var(--border-hairline)] lg:border-l' : '',
+              ].join(' ')}
+            >
+              <dt className="text-xs font-medium text-ink-muted">{stat.label}</dt>
+              <dd className="mt-1.5 font-display text-2xl font-extrabold tracking-tight tabular-nums text-ink sm:text-3xl">
+                {stat.value}
               </dd>
-              <dd className="mt-0.5 text-xs text-ink-muted">{metric.note}</dd>
+              <dd className="mt-1 text-xs text-ink-secondary">{stat.detail}</dd>
             </div>
           ))}
         </dl>

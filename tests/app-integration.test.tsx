@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../src/App';
 
-describe('Full portfolio v3 integration', () => {
+describe('Full portfolio integration', () => {
   let getContextSpy: { mockRestore: () => void };
 
   beforeEach(() => {
@@ -14,7 +14,7 @@ describe('Full portfolio v3 integration', () => {
     getContextSpy.mockRestore();
   });
 
-  it('renders semantic landmarks, HR-first section order, static field fallback, and copies email', async () => {
+  it('renders immediately without blocking preloader, keeps footer outside main, and shows toast on copy', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -32,45 +32,17 @@ describe('Full portfolio v3 integration', () => {
     expect(footer).toBeInTheDocument();
     expect(main).not.toContainElement(footer);
 
-    // Experience appears before Selected projects for HR scanning
-    const expHeading = screen.getByRole('heading', { name: /^Experience$/i });
-    const projHeading = screen.getByRole('heading', { name: /^Selected projects$/i });
-    expect(
-      expHeading.compareDocumentPosition(projHeading) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    // No preloader blocking heading
+    expect(screen.getByRole('heading', { level: 1 })).toBeVisible();
+    // Fluid fallback renders smoothly when canvas context unavailable
+    expect(screen.getByTestId('fluid-static-wash')).toBeInTheDocument();
 
-    // No command palette exists
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    // Kinetic field falls back cleanly when Canvas 2D is unavailable
-    expect(screen.getByTestId('kinetic-field-static')).toBeInTheDocument();
-
-    const copyButtons = screen.getAllByRole('button', { name: /^Copy email$/i });
-    await user.click(copyButtons[0]);
+    await user.click(screen.getByRole('button', { name: /^Copy email$/i }));
     expect(writeText).toHaveBeenCalledWith('abdullahhussien200377@gmail.com');
-    expect(screen.getAllByText(/Email copied/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('status')).toHaveTextContent('abdullahhussien200377@gmail.com');
+    expect(screen.getByText(/Copied abdullahhussien200377@gmail\.com/i)).toBeInTheDocument();
   });
 
-  it('allows expanding multiple inline engineering notes simultaneously without closing siblings', async () => {
-    const user = userEvent.setup();
-    render(<App />);
-
-    const noteButtons = screen.getAllByRole('button', { name: /Engineering notes/i });
-    expect(noteButtons).toHaveLength(3);
-
-    await user.click(noteButtons[0]);
-    await user.click(noteButtons[1]);
-    expect(noteButtons[0]).toHaveAttribute('aria-expanded', 'true');
-    expect(noteButtons[1]).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('button', { name: /Hide notes/i })).toHaveLength(2);
-
-    await user.click(noteButtons[0]);
-    expect(noteButtons[0]).toHaveAttribute('aria-expanded', 'false');
-    expect(noteButtons[1]).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  it('renders inline alert fallback when clipboard access fails', async () => {
+  it('shows recovery error toast when both clipboard API and execCommand fail', async () => {
     const user = userEvent.setup();
     Object.defineProperty(navigator, 'clipboard', {
       value: undefined,
@@ -83,9 +55,24 @@ describe('Full portfolio v3 integration', () => {
     });
 
     render(<App />);
-    const copyButtons = screen.getAllByRole('button', { name: /^Copy email$/i });
-    await user.click(copyButtons[0]);
+    await user.click(screen.getByRole('button', { name: /^Copy email$/i }));
     expect(execSpy).toHaveBeenCalledWith('copy');
-    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Copy blocked — email:/i)).toBeInTheDocument();
+  });
+
+  it('closes only CommandPalette on Escape when stacked over ProjectDrawer', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const readButtons = screen.getAllByRole('button', { name: /Read overview/i });
+    await user.click(readButtons[0]);
+    expect(screen.getByRole('dialog', { name: /SeaZera/i })).toBeInTheDocument();
+
+    await user.keyboard('{Control>}k{/Control}');
+    expect(screen.getByRole('dialog', { name: /Quick navigation/i })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: /Quick navigation/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: /SeaZera/i })).toBeInTheDocument();
   });
 });

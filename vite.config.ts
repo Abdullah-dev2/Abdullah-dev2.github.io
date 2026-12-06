@@ -13,7 +13,7 @@ export default defineConfig({
         manualChunks(id: string) {
           const normalized = id.replace(/\\/g, '/');
           if (!normalized.includes('/node_modules/')) return undefined;
-          if (/\/node_modules\/(gsap|@gsap|lenis)\//.test(normalized)) {
+          if (/\/node_modules\/lenis\//.test(normalized)) {
             return 'motion-vendor';
           }
           if (/\/node_modules\/(react|react-dom|scheduler|lucide-react)\//.test(normalized)) {

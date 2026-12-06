@@ -17,13 +17,12 @@ describe('Deployment and static asset scaffold', () => {
     expect(statSync(pdfPath).size).toBeGreaterThan(20_000);
   });
 
-  it('ships optimized portrait.webp and portrait.jpg assets', () => {
-    const webp = resolve(process.cwd(), 'public/portrait.webp');
-    const jpg = resolve(process.cwd(), 'public/portrait.jpg');
-    expect(existsSync(webp)).toBe(true);
-    expect(existsSync(jpg)).toBe(true);
-    expect(statSync(webp).size).toBeGreaterThan(5_000);
-    expect(statSync(jpg).size).toBeGreaterThan(5_000);
+  it('ships the avatar and portrait image assets', () => {
+    for (const file of ['public/avatar.webp', 'public/portrait.webp', 'public/portrait.jpg']) {
+      const path = resolve(process.cwd(), file);
+      expect(existsSync(path)).toBe(true);
+      expect(statSync(path).size).toBeGreaterThan(2_000);
+    }
   });
 
   it('includes GitHub Pages workflow', () => {

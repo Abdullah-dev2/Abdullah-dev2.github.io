@@ -1,538 +1,334 @@
-export type SectionId = 'hero' | 'work' | 'impact' | 'experience' | 'contact';
-
-export interface NavItem {
-  id: SectionId;
-  label: string;
-}
-
-export interface ProfileData {
+export interface Profile {
   name: string;
-  monogram: string;
+  firstName: string;
+  lastName: string;
   role: string;
   location: string;
   availability: string;
-  headline: string;
-  summary: string;
+  intro: string;
+  current: string;
   email: string;
-  githubHandle: string;
   githubUrl: string;
+  githubHandle: string;
   linkedinUrl: string;
   domain: string;
   resumePath: string;
-  portraitWebp: string;
+  resumeFileName: string;
+  portrait: string;
   portraitFallback: string;
+  avatar: string;
   portraitAlt: string;
 }
 
-export interface HeroStat {
-  value: string;
+export interface HeadlineMetric {
+  /** Final numeric value used by the count-up. */
+  value: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  /** Use thousands separators when rendering. */
+  grouped?: boolean;
   label: string;
   detail: string;
 }
 
-export interface ProjectOverview {
-  context: string;
-  challenge: string;
-  approach: string[];
-  results: string[];
-}
-
-export interface PortfolioProject {
-  id: 'seazera' | 'hand-gesture' | 'anibot' | 'medical-rag';
-  title: string;
-  subtitle: string;
+export interface WorkItem {
+  name: string;
   kind: string;
-  year: string;
   summary: string;
-  keyStats: { label: string; value: string }[];
+  points: string[];
   stack: string[];
-  repoUrl?: string;
-  liveUrl?: string;
-  overview: ProjectOverview;
+  metric?: { value: string; label: string };
 }
 
-export interface ImpactOutcome {
-  metric: string;
-  label: string;
-  summary: string;
-}
-
-export interface ExperienceEntry {
+export interface Role {
   id: string;
-  organization: string;
+  org: string;
   team?: string;
-  role: string;
+  title: string;
   period: string;
   location: string;
   current?: boolean;
   summary: string;
-  highlights: string[];
-  note?: string;
+  work?: WorkItem[];
+  also?: string;
+}
+
+export interface Project {
+  id: 'seazera' | 'anibot' | 'medical-rag';
+  title: string;
+  kind: string;
+  year: string;
+  summary: string;
+  metrics: { value: string; label: string }[];
+  stack: string[];
+  repoUrl?: string;
+  liveUrl?: string;
 }
 
 export interface SkillGroup {
   category: string;
-  items: string;
+  items: string[];
 }
 
-export interface AchievementItem {
-  title: string;
-  context: string;
-}
-
-export interface CertificationItem {
-  title: string;
-  issuer: string;
-}
-
-export interface SeazeraClassScore {
-  label: string;
-  share: number;
-  predicted?: boolean;
-}
-
-export interface GesturePreset {
-  id: string;
-  gestureName: string;
-  actionLabel: string;
-  category: 'audio' | 'display' | 'assistant' | 'media' | 'system';
-  confidence: string;
-  description: string;
-  assistantActive?: boolean;
-  systemNotice?: string;
-  fingerPattern: [boolean, boolean, boolean, boolean, boolean]; // thumb, index, middle, ring, pinky
-}
-
-export const NAV_ITEMS: NavItem[] = [
-  { id: 'work', label: 'Work' },
-  { id: 'impact', label: 'Impact' },
-  { id: 'experience', label: 'Experience' },
-  { id: 'contact', label: 'Contact' },
-];
-
-export const PROFILE: ProfileData = {
+export const PROFILE: Profile = {
   name: 'Abdullah Hussien',
-  monogram: 'A.',
+  firstName: 'Abdullah',
+  lastName: 'Hussien',
   role: 'AI Engineer',
   location: 'Cairo, Egypt',
-  availability: 'Cairo, Egypt · Open to remote, hybrid & relocation',
-  headline: 'AI systems built to perform in production.',
-  summary:
-    "I'm Abdullah Hussien — an AI Engineer with a B.Sc. in Artificial Intelligence. I turn language models, semantic search, and computer vision into fast, tested software people rely on.",
+  availability: 'Open to new roles — remote, hybrid or relocation',
+  intro:
+    'I ship LLM pipelines, semantic search, recommendation systems and computer vision into production — measured against baselines and covered by tests.',
+  current: 'AI Engineer on the AI & Data team at Adwat, Cairo.',
   email: 'abdullahhussien200377@gmail.com',
-  githubHandle: 'Abdullah-dev2',
   githubUrl: 'https://github.com/Abdullah-dev2',
+  githubHandle: 'Abdullah-dev2',
   linkedinUrl: 'https://www.linkedin.com/in/abdullah-hussein-0a7334258',
   domain: 'abdullahhussien.me',
   resumePath: '/resume.pdf',
-  portraitWebp: '/portrait.webp',
+  resumeFileName: 'Abdullah-Hussien-AI-Engineer-CV.pdf',
+  portrait: '/portrait.webp',
   portraitFallback: '/portrait.jpg',
-  portraitAlt: 'Portrait of Abdullah Hussien wearing glasses, a navy suit, and a burgundy tie in natural daylight',
+  avatar: '/avatar.webp',
+  portraitAlt: 'Portrait of Abdullah Hussien wearing glasses, a navy suit and a burgundy tie',
 };
 
-export const HERO_STATS: HeroStat[] = [
+export const HEADLINE_METRICS: HeadlineMetric[] = [
   {
-    value: '50×',
-    label: 'Lower serving latency',
-    detail: '230 ms down to 4.6 ms p50',
+    value: 50,
+    suffix: '×',
+    label: 'Faster model serving',
+    detail: 'p50 230 ms → 4.6 ms',
   },
   {
-    value: '3.6–4.1×',
+    value: 4.1,
+    decimals: 1,
+    suffix: '×',
     label: 'Lower LLM cost',
-    detail: 'Measured against baselines',
+    detail: '3.6–4.1× at equal quality',
   },
   {
-    value: '400+',
-    label: 'Students mentored',
-    detail: 'Python, AI & computer vision',
+    value: 2000,
+    prefix: '~',
+    grouped: true,
+    label: 'Automated tests',
+    detail: '95% coverage, up from 479',
   },
   {
-    value: '7th',
-    label: 'Place at ECPC',
-    detail: 'Competitive programming',
+    value: 400,
+    suffix: '+',
+    label: 'Students taught',
+    detail: 'Python & computer vision',
   },
 ];
 
-export const PROJECTS: PortfolioProject[] = [
-  {
-    id: 'seazera',
-    title: 'SeaZera — Fish Disease Detection',
-    subtitle: 'End-to-end aquaculture computer vision pipeline',
-    kind: 'Graduation Project',
-    year: '2025',
-    summary:
-      'Three-stage computer vision pipeline detecting tilapia species, classifying pathology states, and isolating infected lesion regions at pixel resolution.',
-    keyStats: [
-      { label: 'YOLO Detection', value: '93.6% mAP@0.5' },
-      { label: 'ResNet50 Accuracy', value: '84% test' },
-      { label: 'U-Net Segmentation', value: '0.858 Dice · 0.751 IoU' },
-    ],
-    stack: ['Python', 'PyTorch', 'TensorFlow', 'OpenCV', 'YOLO', 'ResNet50', 'U-Net'],
-    overview: {
-      context:
-        'B.Sc. Artificial Intelligence graduation project designed to help aquaculture operators flag tilapia disease early using automated visual inspection.',
-      challenge:
-        'Field imagery varies heavily in lighting, water turbidity, and lesion scale, making single-model diagnosis fragile without separating localization from classification and pixel segmentation.',
-      approach: [
-        'Trained a YOLO detector to localize fish specimens cleanly before downstream analysis.',
-        'Evaluated a PyTorch ResNet50 classifier to distinguish healthy fish from diseased pathology states.',
-        'Trained a TensorFlow/Keras U-Net segmentation model to highlight infected surface tissue for visual verification.',
-      ],
-      results: [
-        'Achieved 93.6% mAP@0.5 on species detection.',
-        'Reached 84% test accuracy on multi-class ResNet50 disease classification.',
-        'Delivered 0.858 Dice score and 0.751 IoU on U-Net infected-region segmentation.',
-      ],
-    },
-  },
-  {
-    id: 'hand-gesture',
-    title: 'Hand Gesture Recognition System',
-    subtitle: 'Touchless computer control powered by real-time vision',
-    kind: 'Published Research',
-    year: '2025',
-    summary:
-      'Real-time YOLOv5 vision pipeline recognizing 10 distinct hand gestures to control system volume, screen brightness, media, restart, shutdown, and a voice assistant.',
-    keyStats: [
-      { label: 'Gesture Classes', value: '10 commands' },
-      { label: 'Inference Mode', value: 'Real-time webcam' },
-      { label: 'Publication', value: 'Published paper' },
-    ],
-    stack: ['Python', 'YOLOv5', 'OpenCV', 'TensorFlow'],
-    repoUrl: 'https://github.com/Abdullah-dev2/YOLO_MODEL',
-    overview: {
-      context:
-        'Published undergraduate research project exploring low-latency, hardware-free human-computer interaction using a standard webcam.',
-      challenge:
-        'Preventing accidental system commands (like shutdown or restart) while keeping continuous controls (volume and brightness) responsive across varying indoor lighting.',
-      approach: [
-        'Curated and annotated a 10-class gesture dataset covering audio, display, media, voice, and power actions.',
-        'Fine-tuned a lightweight YOLOv5 detection model for smooth real-time webcam frame rates.',
-        'Connected detections directly to OS control bindings plus an integrated voice assistant trigger.',
-      ],
-      results: [
-        'Reliably recognizes 10 live hand gestures for everyday touchless workstation control.',
-        'Published research demonstrating practical deep learning for accessibility and HCI.',
-        'Open-source training and detection pipeline hosted on GitHub.',
-      ],
-    },
-  },
-  {
-    id: 'anibot',
-    title: 'AniBot — Conversational Recommender',
-    subtitle: 'Natural-language anime discovery agent with live web UI',
-    kind: 'Open Source · Live Demo',
-    year: '2026',
-    summary:
-      'Accepts free-text requests like moods, themes, or similar titles, extracts structured preferences via a multi-step agent workflow, and returns tailored picks inside a live chat app.',
-    keyStats: [
-      { label: 'Workflow', value: '3-step LangGraph' },
-      { label: 'Status', value: 'Live on HF Spaces' },
-    ],
-    stack: ['Python', 'FastAPI', 'LangGraph', 'React', 'Tailwind CSS', 'Docker'],
-    repoUrl: 'https://github.com/Abdullah-dev2/Anime-Recommendation-System',
-    liveUrl: 'https://huggingface.co/spaces/Orsted0/Anime-recommender',
-    overview: {
-      context:
-        'Public end-to-end LLM project demonstrating structured preference extraction, external catalog search, offline resilience, and containerized deployment.',
-      challenge:
-        'Raw chat prompts often repeat generic titles or break when external anime catalog APIs throttle requests.',
-      approach: [
-        'Separated preference extraction, live catalog retrieval (Jikan API), and persona response synthesis into explicit LangGraph nodes.',
-        'Added deduplication and an offline fallback dataset so conversations stay reliable during API rate limits.',
-        'Shipped a responsive React and Tailwind chat interface with session memory in a single Docker container.',
-      ],
-      results: [
-        'Deployed live and publicly testable on Hugging Face Spaces.',
-        'Clean FastAPI REST endpoints with Pydantic validation and health monitoring.',
-      ],
-    },
-  },
-  {
-    id: 'medical-rag',
-    title: 'Medical AI Chatbot (RAG)',
-    subtitle: 'Document-grounded medical Q&A deployed on AWS',
-    kind: 'Open Source · Cloud',
-    year: '2025',
-    summary:
-      'Retrieval-augmented assistant answering medical questions from indexed PDF literature using semantic vector search, packaged in Docker and deployed on AWS.',
-    keyStats: [
-      { label: 'Retrieval', value: 'Pinecone vector search' },
-      { label: 'Deployment', value: 'Docker on AWS' },
-    ],
-    stack: ['Python', 'Flask', 'LangChain', 'Pinecone', 'Sentence Transformers', 'Docker', 'AWS'],
-    repoUrl: 'https://github.com/Abdullah-dev2/Medical-Chatbot',
-    overview: {
-      context:
-        'Open-source retrieval-augmented generation system designed to ground LLM responses in verified medical PDF references rather than raw model recall.',
-      challenge:
-        'Chunking dense medical texts cleanly so semantic search surfaces relevant clinical passages fast without bloating prompt context.',
-      approach: [
-        'Built an ingestion pipeline parsing medical PDFs into semantic embeddings with Sentence Transformers and indexing them in Pinecone.',
-        'Wired LangChain retrieval chains to inject top-matched context passages into structured prompt templates.',
-        'Containerized the Flask backend and web interface with Docker for repeatable deployment on AWS.',
-      ],
-      results: [
-        'End-to-end grounded medical Q&A with transparent separation between ingestion, retrieval, and serving.',
-        'Public MIT-licensed repository with reproducible Docker setup.',
-      ],
-    },
-  },
-];
-
-export const ADWAT_IMPACT_OUTCOMES: ImpactOutcome[] = [
-  {
-    metric: '50×',
-    label: 'Lower serving latency',
-    summary: 'Cut recommendation p50 latency from 230 ms to 4.6 ms and raised peak throughput from 16.5 to 214 req/s.',
-  },
-  {
-    metric: '37×',
-    label: 'Faster warm retrains',
-    summary: 'Skipped repeat embedding costs on unchanged catalog items during scheduled model updates.',
-  },
-  {
-    metric: '3.6–4.1×',
-    label: 'Lower LLM cost',
-    summary: 'Validated quality-vs-cost against baselines; cut session spend ~22% and long-PDF reports from $0.83 to $0.50.',
-  },
-  {
-    metric: '~2,000',
-    label: 'Automated tests (95%)',
-    summary: 'Expanded coverage across core ML pipelines alongside 800+ tests on LLM apps and full CI checks.',
-  },
-];
-
-export const ADWAT_CONFIDENTIALITY_NOTE =
-  'System architecture diagrams and internal endpoints are omitted on this public site. Selected scope is included in the resume or available upon request.';
-
-export const EXPERIENCE: ExperienceEntry[] = [
+export const ROLES: Role[] = [
   {
     id: 'adwat',
-    organization: 'Adwat',
-    team: 'AI & Data Team',
-    role: 'AI Engineer',
-    period: 'May 2026 – Present',
+    org: 'Adwat',
+    team: 'AI & Data team',
+    title: 'AI Engineer',
+    period: 'May 2026 — Present',
     location: 'Cairo, Egypt',
     current: true,
     summary:
-      'Building and shipping LLM document workflows, semantic search and recommendation systems, Arabic LLM evaluation benchmarks, and bilingual web interfaces.',
-    highlights: [
-      'Co-led a recommendation engine rewrite (owning the training pipeline) alongside semantic matching and LLM document workflows.',
-      'Benchmark commercial and open models for quality-vs-cost trade-offs before shipping prompt and caching optimizations.',
-      'Built an evaluation suite for Arabic language models covering dialectal benchmarks, accuracy, and fine-tuning cost planning.',
-      'Shipped production Python APIs and bilingual React web interfaces backed by automated CI checks and clear baselines.',
+      'Python services behind REST and gRPC, shipped with Docker and CI, measured against baselines before anything goes live.',
+    work: [
+      {
+        name: 'Recommendation engine rewrite',
+        kind: 'ML system & MLOps · e-commerce client',
+        summary:
+          'Co-led the split into separate inference and training services (231 commits). Owned training end to end: ingestion, durable job queue, embeddings, trainers, evaluation and the MLflow model registry.',
+        points: [
+          'Throughput 16.5 → 214 req/s; warm retrains 37× faster with an embedding cache',
+          'Search moved from TF-IDF to multilingual Gemini embeddings (Arabic + English)',
+          'Tests grew from 479 to ~2,000 at 95% coverage; signed model artifacts',
+        ],
+        stack: ['Python', 'FastAPI', 'gRPC', 'Redis Streams', 'MLflow', 'Docker'],
+        metric: { value: '50×', label: 'faster p50 serving' },
+      },
+      {
+        name: 'LLM Council v2',
+        kind: 'Multi-model LLM application',
+        summary:
+          'Several models answer, rank each other anonymously and revise; a chairman model writes the verdict. Built the PDF RAG and parallel web research with numbered citations, streamed live to a React UI.',
+        points: [
+          'A 25-question benchmark showed one chairman model matches council quality',
+          'Prompt caching cut meeting cost ~22%; long-PDF reports $0.83 → $0.50',
+          'Took it to production with rate limits, JSON logs and 800+ tests',
+        ],
+        stack: ['Python', 'React', 'Claude · GPT · Gemini', 'LangSmith', 'Playwright'],
+        metric: { value: '4.1×', label: 'lower cost, same quality' },
+      },
+      {
+        name: 'NEO — Arabic LLM evaluation',
+        kind: 'Fine-tuning & evaluation',
+        summary:
+          'Built the evaluation suite for a Qwen-based Arabic model: Saudi-dialect benchmark, Arabic MMLU, XNLI and HumanEval pass@1, with PEFT adapter support.',
+        points: [
+          'Chose lm-evaluation-harness over LightEval: identical scores, much faster',
+          'Built a GPU/CPU/RAM cost calculator to plan fine-tuning runs',
+        ],
+        stack: ['PyTorch', 'PEFT / LoRA', 'lm-eval-harness', 'LightEval'],
+        metric: { value: '18', label: 'dialect benchmark slices' },
+      },
+      {
+        name: 'AI agents for e-commerce',
+        kind: 'LLM agents · beauty retail client',
+        summary:
+          'Competitor price monitoring, a product image audit (resolution checks plus Gemini watermark detection, scored 0–100) and salon-service → aftercare recommendations.',
+        points: ['Built the agent console, catalog audit report and the CI/CD pipeline'],
+        stack: ['Python', 'Gemini', 'DeepSeek', 'Docker', 'CI/CD'],
+        metric: { value: '3', label: 'LLM agents built' },
+      },
     ],
-    note: ADWAT_CONFIDENTIALITY_NOTE,
+    also:
+      'Frontend of the company’s central AI platform in React 19 and TypeScript — model registry, releases with rollback, role-based access, Arabic/English RTL, 660 unit and 135 end-to-end tests. Presented the team’s work to the CEO.',
   },
   {
     id: 'ischool',
-    organization: 'iSchool',
-    role: 'English Coding Instructor',
-    period: 'Dec 2025 – May 2026',
-    location: 'Egypt · Remote',
-    summary:
-      'Taught programming fundamentals and game development to 200+ students in one-on-one English sessions.',
-    highlights: [
-      'Adapted lesson pacing and project feedback individually across 200+ learners.',
-    ],
+    org: 'iSchool',
+    title: 'English Coding Instructor',
+    period: 'Dec 2025 — May 2026',
+    location: 'Remote',
+    summary: 'Taught programming and game development to 200+ students in one-on-one English sessions.',
   },
   {
     id: 'hash-plus',
-    organization: 'Hash Plus',
-    role: 'AI / Computer Vision Instructor',
-    period: 'Jun 2025 – Oct 2025',
+    org: 'Hash Plus',
+    title: 'AI / Computer Vision Instructor',
+    period: 'Jun 2025 — Oct 2025',
     location: 'Egypt',
     summary:
-      'Taught 200+ students to build computer vision models from scratch, mentored university ML and data science projects, and led hands-on AI workshops.',
-    highlights: [
-      'Guided students from raw image preprocessing through training, evaluation, and live project demos.',
+      'Taught 200+ students to build computer vision models from scratch, mentored university ML projects and ran AI workshops.',
+  },
+];
+
+export const PROJECTS: Project[] = [
+  {
+    id: 'seazera',
+    title: 'SeaZera',
+    kind: 'Graduation project',
+    year: '2025',
+    summary:
+      'Fish disease detection for aquaculture in three stages: YOLO finds the fish, ResNet50 classifies the disease, U-Net segments the infected tissue pixel by pixel.',
+    metrics: [
+      { value: '93.6%', label: 'mAP@0.5 detection' },
+      { value: '84%', label: 'test accuracy' },
+      { value: '0.858', label: 'Dice score' },
     ],
+    stack: ['PyTorch', 'TensorFlow', 'OpenCV', 'YOLO', 'ResNet50', 'U-Net'],
+  },
+  {
+    id: 'anibot',
+    title: 'AniBot',
+    kind: 'Open source · live',
+    year: '2026',
+    summary:
+      'A conversational recommender: a three-step LangGraph agent turns a free-text mood into structured preferences, searches a live catalog and answers in a chat UI. Falls back to an offline dataset when the API rate-limits.',
+    metrics: [],
+    stack: ['FastAPI', 'LangGraph', 'React', 'Docker'],
+    repoUrl: 'https://github.com/Abdullah-dev2/Anime-Recommendation-System',
+    liveUrl: 'https://huggingface.co/spaces/Orsted0/Anime-recommender',
+  },
+  {
+    id: 'medical-rag',
+    title: 'Medical RAG assistant',
+    kind: 'Open source · AWS',
+    year: '2025',
+    summary:
+      'Answers medical questions from indexed PDF literature instead of model memory: Sentence-Transformer embeddings in Pinecone, LangChain retrieval, a Flask app in Docker on AWS.',
+    metrics: [],
+    stack: ['LangChain', 'Pinecone', 'Flask', 'AWS'],
+    repoUrl: 'https://github.com/Abdullah-dev2/Medical-Chatbot',
   },
 ];
 
 export const SKILL_GROUPS: SkillGroup[] = [
   {
-    category: 'Languages & Data',
-    items: 'Python (strong) · SQL · TypeScript · Pandas · NumPy · REST APIs · Web Scraping · Sentence Transformers',
+    category: 'LLMs & agents',
+    items: ['Claude, GPT & Gemini APIs', 'RAG', 'Agents & tool use', 'Prompt caching', 'LangChain', 'LangGraph', 'LangSmith'],
   },
   {
-    category: 'LLMs & Agents',
-    items: 'Claude, GPT & Gemini APIs · RAG Pipelines · Agents & Tool Use · Prompt Caching · LangChain · LangGraph · LangSmith',
+    category: 'ML & vision',
+    items: ['PyTorch', 'TensorFlow', 'scikit-learn', 'Embeddings', 'Recommender systems', 'YOLO', 'U-Net', 'OpenCV'],
   },
   {
-    category: 'Fine-Tuning & Eval',
-    items: 'PEFT / LoRA · lm-evaluation-harness · LightEval · Benchmark Design · Quality-vs-Cost Comparison',
-  },
-  {
-    category: 'ML & Vision',
-    items: 'PyTorch · TensorFlow · scikit-learn · Embeddings · Recommender Systems · YOLO · OpenCV · U-Net · ResNet',
+    category: 'Eval & fine-tuning',
+    items: ['PEFT / LoRA', 'lm-evaluation-harness', 'LightEval', 'Benchmark design', 'Quality-vs-cost analysis'],
   },
   {
     category: 'Backend & MLOps',
-    items: 'MLflow · FastAPI · gRPC · Redis · PostgreSQL · SQLite · Pinecone · AWS · Docker · CI/CD · Linux',
+    items: ['FastAPI', 'gRPC', 'Redis', 'PostgreSQL', 'MLflow', 'Pinecone', 'Docker', 'AWS', 'CI/CD'],
   },
   {
-    category: 'Frontend & Testing',
-    items: 'React · Next.js · Tailwind CSS · Vitest · Playwright',
+    category: 'Languages & web',
+    items: ['Python', 'SQL', 'TypeScript', 'React', 'Next.js', 'Tailwind', 'Vitest', 'Playwright'],
   },
 ];
 
 export const EDUCATION = {
-  degree: 'B.Sc. in Artificial Intelligence',
-  school: 'Faculty of Artificial Intelligence',
-  period: '2021 – 2025',
-  note: 'Kafr El-Sheikh University · Focus on machine learning, deep learning, NLP, and computer vision.',
+  degree: 'B.Sc. Artificial Intelligence',
+  school: 'Faculty of Artificial Intelligence, Kafr El-Sheikh University',
+  period: '2021 — 2025',
 };
 
-export const ACHIEVEMENTS: AchievementItem[] = [
-  {
-    title: '7th Place — ECPC Programming Competition',
-    context: 'Egyptian Collegiate Programming Contest',
-  },
-  {
-    title: 'Best Head 2025',
-    context: 'Microsoft Learn Student Ambassadors',
-  },
-  {
-    title: 'Top Achievers Across the Country',
-    context: 'Digital Egypt Pioneers Initiative (DEPI)',
-  },
+export const RECOGNITION: { title: string; context: string }[] = [
+  { title: '7th place, ECPC', context: 'Egyptian Collegiate Programming Contest' },
+  { title: 'Best Head 2025', context: 'Microsoft Learn Student Ambassadors' },
+  { title: 'Top achievers nationwide', context: 'Digital Egypt Pioneers Initiative' },
+  { title: 'Published research paper', context: 'Real-time computer vision, YOLOv5' },
 ];
 
-export const CERTIFICATIONS: CertificationItem[] = [
-  {
-    title: 'Machine Learning Specialization',
-    issuer: 'Andrew Ng · Stanford Online',
-  },
-  {
-    title: 'Deep Learning Specialization',
-    issuer: 'Andrew Ng',
-  },
-  {
-    title: 'Generative AI Track',
-    issuer: 'DEPI',
-  },
-  {
-    title: 'IBM Data Science Track',
-    issuer: 'DEPI',
-  },
-  {
-    title: 'Huawei Artificial Intelligence Course',
-    issuer: 'Huawei ICT Academy',
-  },
+export const CERTIFICATIONS: { title: string; issuer: string }[] = [
+  { title: 'Machine Learning Specialization', issuer: 'Stanford Online · Andrew Ng' },
+  { title: 'Deep Learning Specialization', issuer: 'DeepLearning.AI · Andrew Ng' },
+  { title: 'Generative AI track', issuer: 'DEPI' },
+  { title: 'IBM Data Science track', issuer: 'DEPI' },
+  { title: 'Artificial Intelligence course', issuer: 'Huawei ICT Academy' },
 ];
 
-export const SEAZERA_DEMO_DATA = {
-  species: 'Oreochromis niloticus (Nile tilapia)',
-  yoloMap: '93.6%',
-  resnetAccuracy: '84.0%',
-  unetDice: '0.858',
-  unetIou: '0.751',
-  caption: 'Illustrative visual preview paired with actual test-set metrics from the SeaZera graduation project.',
-  classes: [
-    { label: 'Bacterial Streptococcosis', share: 84.0, predicted: true },
-    { label: 'Aeromonas Infection', share: 6.4 },
-    { label: 'Columnaris Lesion', share: 4.1 },
-    { label: 'Gill Necrosis', share: 2.8 },
-    { label: 'Fungal Saprolegniasis', share: 1.5 },
-    { label: 'Healthy Specimen', share: 1.2 },
-  ] as SeazeraClassScore[],
-};
+export interface PipelineLayer {
+  name: string;
+  detail: string;
+  nodes: number;
+  color: [number, number, number];
+}
 
-export const GESTURE_PRESETS: GesturePreset[] = [
+/**
+ * The hero network: how I build, as a neural network whose layers are the
+ * stages of a real pipeline. Signals flow left to right.
+ */
+export const PIPELINE_LAYERS: PipelineLayer[] = [
   {
-    id: 'vol-up',
-    gestureName: 'Thumbs Up',
-    actionLabel: 'Volume Up',
-    category: 'audio',
-    confidence: '0.96',
-    description: 'Raises workstation audio output smoothly while held.',
-    fingerPattern: [true, false, false, false, false],
+    name: 'Data',
+    detail: 'PDFs, product catalogs, images, Arabic and English text',
+    nodes: 4,
+    color: [0.56, 0.68, 0.86],
   },
   {
-    id: 'vol-down',
-    gestureName: 'One Finger Down',
-    actionLabel: 'Volume Down',
-    category: 'audio',
-    confidence: '0.94',
-    description: 'Lowers output gain without touching the keyboard.',
-    fingerPattern: [false, true, false, false, false],
+    name: 'Embeddings',
+    detail: 'Multilingual Gemini and Sentence-Transformer vectors, semantic search',
+    nodes: 6,
+    color: [0.56, 0.8, 0.64],
   },
   {
-    id: 'bright-up',
-    gestureName: 'Open Palm',
-    actionLabel: 'Brightness +',
-    category: 'display',
-    confidence: '0.97',
-    description: 'Boosts display luminance for bright daylight rooms.',
-    fingerPattern: [true, true, true, true, true],
+    name: 'Models',
+    detail: 'Claude, GPT and Gemini, recommenders, YOLO, ResNet50, U-Net',
+    nodes: 6,
+    color: [0.94, 0.91, 0.85],
   },
   {
-    id: 'bright-down',
-    gestureName: 'Two Fingers',
-    actionLabel: 'Brightness −',
-    category: 'display',
-    confidence: '0.93',
-    description: 'Dims screen smoothly for comfortable evening focus.',
-    fingerPattern: [false, true, true, false, false],
+    name: 'Evaluation',
+    detail: 'Baselines, Arabic LLM benchmarks, ~2,000 tests, quality vs. cost',
+    nodes: 4,
+    color: [0.97, 0.79, 0.5],
   },
   {
-    id: 'mute',
-    gestureName: 'Closed Fist',
-    actionLabel: 'Toggle Mute',
-    category: 'audio',
-    confidence: '0.98',
-    description: 'Instantly silences system playback during calls.',
-    fingerPattern: [false, false, false, false, false],
-  },
-  {
-    id: 'voice',
-    gestureName: 'OK / Three Up',
-    actionLabel: 'Voice Assistant',
-    category: 'assistant',
-    confidence: '0.95',
-    description: 'Wakes the integrated voice assistant hands-free.',
-    assistantActive: true,
-    fingerPattern: [false, true, true, true, false],
-  },
-  {
-    id: 'play-pause',
-    gestureName: 'Pinch Hold',
-    actionLabel: 'Play / Pause',
-    category: 'media',
-    confidence: '0.94',
-    description: 'Pauses or resumes active video and music streams.',
-    fingerPattern: [true, false, true, false, false],
-  },
-  {
-    id: 'screenshot',
-    gestureName: 'L-Frame',
-    actionLabel: 'Capture Screen',
-    category: 'media',
-    confidence: '0.92',
-    description: 'Captures the active monitor frame to the clipboard.',
-    systemNotice: 'Screenshot captured cleanly to clipboard.',
-    fingerPattern: [true, true, false, false, false],
-  },
-  {
-    id: 'restart',
-    gestureName: 'Four Fingers',
-    actionLabel: 'Restart Prompt',
-    category: 'system',
-    confidence: '0.95',
-    description: 'Triggers a safe hold-to-confirm restart dialog.',
-    systemNotice: 'Safety guard: hold 2.0 s to confirm system restart.',
-    fingerPattern: [false, true, true, true, true],
-  },
-  {
-    id: 'shutdown',
-    gestureName: 'Rock / Call',
-    actionLabel: 'Shutdown Guard',
-    category: 'system',
-    confidence: '0.93',
-    description: 'Prompts safe workstation shutdown with cancel window.',
-    systemNotice: 'Safety guard: hold 2.0 s to confirm shutdown.',
-    fingerPattern: [true, false, false, false, true],
+    name: 'Production',
+    detail: 'FastAPI and gRPC services in Docker — 4.6 ms p50, 214 req/s',
+    nodes: 2,
+    color: [1, 0.46, 0.22],
   },
 ];

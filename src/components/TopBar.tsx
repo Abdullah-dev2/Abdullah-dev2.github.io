@@ -1,6 +1,6 @@
 import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { PROFILE } from '../data/profile';
-import { useScrolledPast } from '../lib/hooks';
+import { useScrolledPast, useScrolledPastElement } from '../lib/hooks';
 
 export interface TopBarProps {
   isHome: boolean;
@@ -15,6 +15,10 @@ const NAV_ITEMS = [
 
 export function TopBar({ isHome }: TopBarProps) {
   const scrolled = useScrolledPast(16);
+  // On the home page the giant name is right below; the bar shows the
+  // monogram until the first screen has scrolled away.
+  const pastHero = useScrolledPastElement('top', isHome);
+  const fullName = !isHome || pastHero;
 
   const hrefFor = (hash: string) => (isHome ? hash : `/${hash}`);
 
@@ -40,9 +44,12 @@ export function TopBar({ isHome }: TopBarProps) {
       <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-4 px-5 sm:h-16 sm:px-8">
         <a
           href={isHome ? '#top' : '/'}
-          className="tap-target inline-flex min-w-0 items-center font-serif text-[22px] leading-none tracking-[-0.01em] text-fg transition-colors hover:text-accent"
+          className="tap-target inline-flex min-w-0 items-center font-display text-[22px] leading-none tracking-[-0.01em] text-fg transition-colors hover:text-accent"
         >
-          {PROFILE.name}
+          <span aria-hidden="true" className={['font-extrabold tracking-[-0.04em]', fullName ? 'sm:hidden' : ''].join(' ')}>
+            AH
+          </span>
+          <span className={fullName ? 'sr-only sm:not-sr-only' : 'sr-only'}>{PROFILE.name}</span>
         </a>
 
         {/* Desktop navigation (>= 768px) */}

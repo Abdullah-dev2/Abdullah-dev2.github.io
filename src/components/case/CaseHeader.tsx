@@ -26,7 +26,7 @@ export function CaseHeader({ study }: CaseHeaderProps) {
         ) : null}
       </div>
 
-      <h1 className="mt-4 font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.96] tracking-[-0.025em] text-fg">
+      <h1 className="mt-4 font-display text-[clamp(2.5rem,5vw,4.5rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg">
         {study.title}
       </h1>
 

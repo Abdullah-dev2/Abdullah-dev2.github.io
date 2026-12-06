@@ -10,7 +10,7 @@ const CASE_ROUTES = [
   '/work/hand-gesture-yolov5/',
 ];
 
-test.describe('Home, fold, interactive pipeline, Proof Labs, and case studies', () => {
+test.describe('Home, first screen, name-to-network stage, Proof Labs, and case studies', () => {
   test('renders home with zero console errors, zero Google Fonts requests, and exact h1 name', async ({
     page,
     browserName,
@@ -47,8 +47,9 @@ test.describe('Home, fold, interactive pipeline, Proof Labs, and case studies', 
       const impactTop = await page.locator('#impact').evaluate((el) => el.getBoundingClientRect().top);
       expect(impactTop).toBeLessThanOrEqual(820);
 
+      // The pinned first screen adds one scroll run on top of the sections.
       const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-      expect(docHeight).toBeLessThanOrEqual(5000);
+      expect(docHeight).toBeLessThanOrEqual(6800);
     }
 
     if (testInfo.project.name === 'mobile') {
@@ -58,7 +59,7 @@ test.describe('Home, fold, interactive pipeline, Proof Labs, and case studies', 
       expect(emailBottom).toBeLessThanOrEqual(760);
 
       const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-      expect(docHeight).toBeLessThanOrEqual(7500);
+      expect(docHeight).toBeLessThanOrEqual(9000);
 
       // Status dot in About must be 6x6 (not squished)
       const dotBox = await page.getByTestId('current-role-dot').boundingBox();
@@ -114,37 +115,7 @@ test.describe('Home, fold, interactive pipeline, Proof Labs, and case studies', 
     expect(errors).toEqual([]);
   });
 
-  test('keeps page layout steady (0px vertical shift) when switching across all 5 hero layers', async ({
-    page,
-  }, testInfo) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-
-    const getMetrics = () =>
-      page.evaluate(() => {
-        const heroName = document.getElementById('hero-name')!;
-        const stageCard = document.querySelector('[data-testid="stage-card"]')!;
-        const impact = document.getElementById('impact')!;
-        return {
-          heroNameTop: Math.round(heroName.getBoundingClientRect().top + window.scrollY),
-          stageCardHeight: Math.round(stageCard.getBoundingClientRect().height),
-          impactTop: Math.round(impact.getBoundingClientRect().top + window.scrollY),
-        };
-      });
-
-    const baseline = await getMetrics();
-    for (const label of ['01', '02', '03', '04', '05']) {
-      const btn = page.locator('#top button', { hasText: new RegExp(`^${label}\\s`, 'i') });
-      await btn.focus();
-      expect(await getMetrics(), `focus layer ${label}`).toEqual(baseline);
-      if (testInfo.project.name === 'desktop') {
-        await btn.hover();
-        expect(await getMetrics(), `hover layer ${label}`).toEqual(baseline);
-      }
-    }
-  });
-
-  test('filters work from hero Evaluation layer button and focuses the Work heading', async ({
+  test('scrolling turns the name into the network, and every layer opens without shifting the page', async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -153,10 +124,57 @@ test.describe('Home, fold, interactive pipeline, Proof Labs, and case studies', 
     });
 
     await page.goto('/');
-    const evalBtn = page.locator('#top button', { hasText: /04\s+Evaluation/i });
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('#top')).toHaveAttribute('data-stage', 'hero');
+
+    // Scroll to the end of the pinned run: the network copy takes over.
+    await page.evaluate(() => {
+      const top = document.getElementById('top')!;
+      window.scrollTo({ top: top.offsetTop + top.offsetHeight - window.innerHeight * 0.9, behavior: 'instant' });
+    });
+    await expect(page.locator('#top')).toHaveAttribute('data-stage', 'net');
+
+    const metrics = () =>
+      page.evaluate(() => ({
+        doc: document.documentElement.scrollHeight,
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        work: Math.round(document.getElementById('work')!.getBoundingClientRect().top + window.scrollY),
+      }));
+    const baseline = await metrics();
+    expect(baseline.overflow).toBe(false);
+
+    const titles = [
+      'It starts with messy data.',
+      'Meaning, not keywords.',
+      'The right model for each job.',
+      'Measured before it ships.',
+      'Then it ships.',
+    ];
+    await page.locator('#top button', { hasText: /^01\s/ }).click();
+    for (let i = 0; i < titles.length; i += 1) {
+      await expect(page.locator('#scene-title')).toHaveText(titles[i]);
+      expect(await metrics(), `layer ${i + 1}`).toEqual(baseline);
+      if (i < titles.length - 1) await page.getByRole('button', { name: /^Next:/ }).click();
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#scene-title')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('filters work from the Evaluation layer and focuses the Work heading', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto('/');
+    const evalBtn = page.locator('#top button', { hasText: /^04\s+Evaluation/i });
     await evalBtn.focus();
     await page.keyboard.press('Enter');
+    await expect(page.locator('#scene-title')).toHaveText('Measured before it ships.');
 
+    await page.getByRole('button', { name: /See the work/i }).click();
     await expect(page).toHaveURL(/\?layer=evaluation/);
     await expect(page.locator('#work-heading')).toBeFocused();
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('WebGL-off and JavaScript-disabled fallbacks', () => {
-  test('shows PipelineSvg with no empty gap over 240px on both mobile and desktop when WebGL is disabled', async ({
+  test('keeps the DOM name and shows the SVG network on mobile and desktop when WebGL is disabled', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'webgl-off', 'Only runs in webgl-off project');
@@ -18,19 +18,24 @@ test.describe('WebGL-off and JavaScript-disabled fallbacks', () => {
       await page.goto('/');
       await page.waitForLoadState('networkidle');
 
+      // No particles to hand over to: the real text stays.
+      await expect(page.locator('#top')).toHaveAttribute('data-particles', 'off');
+      const nameOpacity = await page
+        .locator('.hero-name-line')
+        .first()
+        .evaluate((el) => Number(getComputedStyle(el).opacity));
+      expect(nameOpacity).toBe(1);
+
+      await page.evaluate(() => {
+        const top = document.getElementById('top')!;
+        window.scrollTo({ top: top.offsetTop + top.offsetHeight - window.innerHeight * 0.9, behavior: 'instant' });
+      });
+      await expect(page.locator('#top')).toHaveAttribute('data-stage', 'net');
       const svgPanel = page.getByTestId('pipeline-svg');
       await expect(svgPanel).toBeVisible();
       const box = await svgPanel.boundingBox();
       expect(box).not.toBeNull();
-      expect(box!.height).toBeGreaterThan(150);
-
-      const gapToImpact = await page.evaluate(() => {
-        const stage = document.querySelector('[data-testid="stage-card"]');
-        const impact = document.getElementById('impact');
-        if (!stage || !impact) return 999;
-        return impact.getBoundingClientRect().top - stage.getBoundingClientRect().bottom;
-      });
-      expect(gapToImpact).toBeLessThanOrEqual(240);
+      expect(box!.height).toBeGreaterThan(120);
     }
     expect(errors).toEqual([]);
   });

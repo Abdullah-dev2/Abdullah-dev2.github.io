@@ -18,9 +18,9 @@ export function Contact({ copyState, onCopyEmail }: ContactProps) {
         <div className="lg:col-span-6" data-reveal>
           <h2
             id="contact-heading"
-            className="font-serif text-[clamp(2.6rem,5.5vw,4.5rem)] leading-[0.95] tracking-[-0.025em] text-fg"
+            className="font-display text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.9] tracking-[-0.045em] text-fg"
           >
-            Let’s <em className="italic text-accent">talk.</em>
+            Let’s <em className="not-italic text-accent">talk.</em>
           </h2>
           <p className="mt-5 max-w-[44ch] text-base leading-relaxed text-fg-2 sm:text-lg">
             Email is the fastest way to reach me. I’m happy to walk through any of this work in

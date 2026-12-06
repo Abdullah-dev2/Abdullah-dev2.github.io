@@ -204,19 +204,19 @@ export default function CouncilCost() {
         <dl className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-[var(--line)] bg-raise p-3.5">
             <dt className="font-mono text-xs uppercase tracking-[0.06em] text-fg-3">Before</dt>
-            <dd data-testid="calc-before" className="tabular mt-1 font-serif text-2xl text-fg">
+            <dd data-testid="calc-before" className="tabular mt-1 font-display text-2xl text-fg">
               {formatUsd(beforeTotal)}
             </dd>
           </div>
           <div className="rounded-xl border border-[var(--line)] bg-raise p-3.5">
             <dt className="font-mono text-xs uppercase tracking-[0.06em] text-fg-3">After</dt>
-            <dd data-testid="calc-after" className="tabular mt-1 font-serif text-2xl text-live">
+            <dd data-testid="calc-after" className="tabular mt-1 font-display text-2xl text-live">
               {formatUsd(afterTotal)}
             </dd>
           </div>
           <div className="rounded-xl border border-[var(--line)] bg-raise p-3.5">
             <dt className="font-mono text-xs uppercase tracking-[0.06em] text-fg-3">Difference</dt>
-            <dd data-testid="calc-diff" className="tabular mt-1 font-serif text-2xl text-accent">
+            <dd data-testid="calc-diff" className="tabular mt-1 font-display text-2xl text-accent">
               −{formatUsd(savingsTotal)}
             </dd>
           </div>

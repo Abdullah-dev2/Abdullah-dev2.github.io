@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
@@ -83,6 +83,10 @@
   h2,
   h3 {
     text-wrap: balance;
+  }
+
+  .font-display {
+    font-optical-sizing: auto;
   }
 
   p {
@@ -286,5 +290,179 @@
 
   details {
     display: block !important;
+  }
+}
+
+/* ------------------------------------------------------------ hero stage */
+
+/* Server-rendered fallback network: only shown when JavaScript never runs. */
+.js .nojs-only {
+  display: none;
+}
+
+/*
+ * The first screen is pinned while the page scrolls through it: --p (0..1,
+ * set from JS) cross-fades the hero copy into the network copy as the
+ * particles fly from the name into the network. Without JS it is plain flow.
+ */
+#top {
+  --bar: calc(3.5rem + 1px);
+  --run: 105svh;
+}
+@media (min-width: 640px) {
+  #top {
+    --bar: calc(4rem + 1px);
+  }
+}
+@media (min-width: 1024px) {
+  #top {
+    --run: 110svh;
+  }
+}
+
+.hero-pin-inner {
+  position: relative;
+}
+.hero-canvas {
+  display: none;
+}
+.hero-layer {
+  min-height: calc(100svh - var(--bar));
+}
+
+.js .hero-pin {
+  height: calc(100svh - var(--bar) + var(--run));
+}
+.js .hero-pin-inner {
+  position: sticky;
+  top: var(--bar);
+  height: calc(100svh - var(--bar));
+  overflow: hidden;
+}
+.js .hero-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.js .hero-layer,
+.js .net-layer {
+  position: absolute;
+  inset: 0;
+}
+.js .hero-layer {
+  min-height: 0;
+  opacity: calc(1 - clamp(0, (var(--p, 0) - 0.03) * 5, 1));
+}
+.js .net-layer {
+  opacity: clamp(0, (var(--p, 0) - 0.44) * 6, 1);
+}
+.js .net-glow {
+  opacity: clamp(0, (var(--p, 0) - 0.3) * 3, 1);
+}
+.js #top[data-stage="hero"] .net-layer,
+.js #top[data-stage="net"] .hero-layer,
+.js #top[data-stage="between"] .net-layer,
+.js #top[data-stage="between"] .hero-layer {
+  pointer-events: none;
+}
+
+/*
+ * With JS the particles draw the name from the first frame. The real text
+ * stays in the page (search, screen readers, copy and paste, the particles'
+ * own measurements) and only shows when nothing can draw it: WebGL off, the
+ * engine failed, or it is too slow to arrive.
+ */
+.js .hero-name-line {
+  opacity: 0;
+}
+.js #top[data-name="dom"] .hero-name-line {
+  opacity: 1;
+}
+@media print {
+  .js .hero-name-line {
+    opacity: 1;
+  }
+}
+
+/* Scroll cue: a short line that keeps drawing downwards. */
+.scroll-cue-line {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 2.25rem;
+  overflow: hidden;
+  background: var(--line-strong);
+}
+.scroll-cue-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-cue-line::after {
+    animation: cue 2.2s var(--ease-out) infinite;
+  }
+}
+@keyframes cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  60%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+
+/* Ask sheet */
+.ask-dialog::backdrop {
+  background: rgba(11, 11, 10, 0.55);
+  backdrop-filter: blur(2px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ask-dialog[open] {
+    animation: panel-in 360ms var(--ease-out) both;
+  }
+}
+
+/* Panels slide in when a layer opens or an answer arrives. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.panel-in {
+  animation: panel-in 520ms var(--ease-out) both;
+}
+
+.panel-in > * {
+  animation: panel-in 520ms var(--ease-out) both;
+}
+.panel-in > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.panel-in > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.panel-in > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.panel-in > :nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-in,
+  .panel-in > * {
+    animation: none !important;
   }
 }

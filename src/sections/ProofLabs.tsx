@@ -62,12 +62,10 @@ export function ProofLabs() {
     >
       <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
         <div data-reveal>
-          <p className="font-mono text-xs uppercase tracking-[0.08em] text-fg-3">
-            Interactive workbench
-          </p>
+          <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">Interactive workbench</p>
           <h2
             id="labs-heading"
-            className="mt-3 font-serif text-[clamp(2rem,3.4vw,3rem)] leading-none tracking-[-0.02em] text-fg"
+            className="mt-3 font-display text-[clamp(2.25rem,4.6vw,4rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg"
           >
             Proof Labs
           </h2>
@@ -102,7 +100,7 @@ export function ProofLabs() {
                 }}
                 onKeyDown={(e) => onTabKeyDown(e, i)}
                 className={[
-                  'tap-target inline-flex min-h-11 items-center rounded-full border px-3.5 font-mono text-xs uppercase tracking-[0.06em] transition-colors sm:px-5',
+                  'tap-target inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors sm:px-5',
                   selected
                     ? 'border-accent bg-accent font-medium text-bg'
                     : 'border-[var(--line)] bg-raise text-fg-2 hover:border-[var(--line-strong)] hover:text-fg',

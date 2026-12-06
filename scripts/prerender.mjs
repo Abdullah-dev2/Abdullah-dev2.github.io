@@ -11,7 +11,7 @@ const SITE_URL = 'https://abdullahhussien.me';
 function findFontPreloads() {
   const files = readdirSync(ASSETS);
   const targets = [
-    files.find((f) => /^instrument-serif-latin-400-normal.*\.woff2$/.test(f)),
+    files.find((f) => /^bricolage-grotesque-latin-wght-normal.*\.woff2$/.test(f)),
     files.find((f) => /^instrument-sans-latin-wght-normal.*\.woff2$/.test(f)),
   ].filter(Boolean);
 

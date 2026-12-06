@@ -22,7 +22,7 @@ export function Term({ id, children }: TermProps) {
         type="button"
         popoverTarget={popId}
         data-term={id}
-        className="inline cursor-help border-b border-dotted border-fg-3 text-inherit transition-colors hover:border-accent hover:text-fg"
+        className="relative z-10 inline cursor-help border-b border-dotted border-fg-3 text-inherit transition-colors hover:border-accent hover:text-fg"
       >
         {children ?? entry.term}
       </button>

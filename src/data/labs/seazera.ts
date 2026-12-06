@@ -5,6 +5,8 @@ export interface SeazeraSample {
   id: string;
   imageSrc: string;
   alt: string;
+  width: number;
+  height: number;
   box: { x: number; y: number; width: number; height: number };
   diseaseLabel: string;
   maskPath: string;
@@ -25,6 +27,8 @@ const seazera = CASE_STUDIES.find((c) => c.slug === 'seazera');
 if (!seazera) {
   throw new Error('seazera case study missing');
 }
+
+const [diceVal, iouVal] = seazera.results[2].display.split('/').map((s) => s.trim());
 
 export const SEAZERA_STEPS: SeazeraStep[] = [
   {
@@ -50,11 +54,11 @@ export const SEAZERA_STEPS: SeazeraStep[] = [
     stepNumber: '03',
     title: 'Outline the infected tissue',
     model: 'U-Net',
-    metric: 'Dice 0.858, IoU 0.751',
+    metric: `Dice ${diceVal}, IoU ${iouVal}`,
     plain: 'Each model does one job: detection, classification, segmentation.',
     source: seazera.results[2].source,
   },
 ];
 
 /** Owner-supplied real sample images (O4). Empty until provided; UI renders schematic SVG when empty. */
-export const SEAZERA_SAMPLES: SeazeraSample[] = [];
+export const samples: SeazeraSample[] = [];

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { GlossaryKey } from '../data/glossary';
 import type { LayerId } from '../data/types';
 import type { CopyState } from '../lib/hooks';
 import { prefersReducedMotion } from '../lib/motion';
@@ -60,21 +61,25 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     return () => window.removeEventListener('layer-filter', onExternalFilter);
   }, []);
 
+  const usedTerms = new Set<GlossaryKey>();
+
   return (
     <>
       <Hero
         copyState={copyState}
         onCopyEmail={onCopyEmail}
         onSelectLayer={handleSelectHeroLayer}
+        usedTerms={usedTerms}
       />
       <ImpactStrip />
       <Work
         activeLayer={activeLayer}
         onChangeLayer={handleChangeLayer}
         focusRequestCount={focusRequestCount}
+        usedTerms={usedTerms}
       />
       <ProofLabs />
-      <About />
+      <About usedTerms={usedTerms} />
       <Contact copyState={copyState} onCopyEmail={onCopyEmail} />
     </>
   );

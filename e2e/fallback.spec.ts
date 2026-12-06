@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('WebGL-off and JavaScript-disabled fallbacks', () => {
-  test('shows PipelineSvg with no empty gap over 240px when WebGL is disabled', async ({
+  test('shows PipelineSvg with no empty gap over 240px on both mobile and desktop when WebGL is disabled', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'webgl-off', 'Only runs in webgl-off project');
@@ -10,24 +10,28 @@ test.describe('WebGL-off and JavaScript-disabled fallbacks', () => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    for (const vp of [
+      { width: 390, height: 844 },
+      { width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto('/');
+      await page.waitForLoadState('networkidle');
 
-    const svgPanel = page.getByTestId('pipeline-svg');
-    await expect(svgPanel).toBeVisible();
-    const box = await svgPanel.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.height).toBeGreaterThan(150);
+      const svgPanel = page.getByTestId('pipeline-svg');
+      await expect(svgPanel).toBeVisible();
+      const box = await svgPanel.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThan(150);
 
-    // Check no > 240px vertical void between hero copy and pipeline or impact strip
-    const gapToImpact = await page.evaluate(() => {
-      const svg = document.querySelector('[data-testid="pipeline-svg"]');
-      const stage = document.querySelector('[data-testid="stage-card"]');
-      const impact = document.getElementById('impact');
-      if (!svg || !stage || !impact) return 999;
-      return impact.getBoundingClientRect().top - stage.getBoundingClientRect().bottom;
-    });
-    expect(gapToImpact).toBeLessThanOrEqual(240);
+      const gapToImpact = await page.evaluate(() => {
+        const stage = document.querySelector('[data-testid="stage-card"]');
+        const impact = document.getElementById('impact');
+        if (!stage || !impact) return 999;
+        return impact.getBoundingClientRect().top - stage.getBoundingClientRect().bottom;
+      });
+      expect(gapToImpact).toBeLessThanOrEqual(240);
+    }
     expect(errors).toEqual([]);
   });
 

@@ -7,11 +7,17 @@ import {
   SKILL_GROUPS,
   TEACHING_SUMMARY,
 } from '../data/about';
+import type { GlossaryKey } from '../data/glossary';
 import { PROFILE } from '../data/profile';
+import { TextWithTerms } from '../components/TextWithTerms';
 
 const sectionLabel = 'font-mono text-xs uppercase tracking-[0.08em] text-fg-3';
 
-export function About() {
+export interface AboutProps {
+  usedTerms: Set<GlossaryKey>;
+}
+
+export function About({ usedTerms }: AboutProps) {
   return (
     <section
       id="about"
@@ -80,7 +86,9 @@ export function About() {
                         {item.team ? `, ${item.team}` : ''}
                       </span>
                     </p>
-                    <p className="mt-1 text-sm leading-snug text-fg-2">{item.summary}</p>
+                    <p className="mt-1 text-sm leading-snug text-fg-2">
+                      <TextWithTerms text={item.summary} used={usedTerms} />
+                    </p>
                     {item.links && item.links.length > 0 ? (
                       <ul className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs">
                         {item.links.map((link) => (
@@ -190,7 +198,7 @@ export function About() {
                       key={skill}
                       className="rounded-md border border-[var(--line)] bg-raise px-2 py-0.5 text-xs text-fg"
                     >
-                      {skill}
+                      <TextWithTerms text={skill} used={usedTerms} />
                     </li>
                   ))}
                 </ul>

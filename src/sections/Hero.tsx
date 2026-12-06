@@ -1,17 +1,19 @@
 import { ArrowDown, ArrowDownToLine, ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
+import type { GlossaryKey } from '../data/glossary';
 import { PROFILE } from '../data/profile';
 import type { LayerId } from '../data/types';
 import type { CopyState } from '../lib/hooks';
 import { PipelineHero } from '../components/PipelineHero';
-import { Term } from '../components/Term';
+import { TextWithTerms } from '../components/TextWithTerms';
 
 export interface HeroProps {
   copyState: CopyState;
   onCopyEmail: () => void;
   onSelectLayer: (layerId: LayerId) => void;
+  usedTerms: Set<GlossaryKey>;
 }
 
-export function Hero({ copyState, onCopyEmail, onSelectLayer }: HeroProps) {
+export function Hero({ copyState, onCopyEmail, onSelectLayer, usedTerms }: HeroProps) {
   return (
     <section id="top" aria-labelledby="hero-name" className="relative">
       <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-10 sm:px-8 sm:pt-7 lg:grid lg:grid-cols-12 lg:items-center lg:gap-10 lg:pt-8 lg:pb-10">
@@ -47,9 +49,7 @@ export function Hero({ copyState, onCopyEmail, onSelectLayer }: HeroProps) {
               {PROFILE.heroValue}
             </p>
             <p className="max-w-[58ch] text-sm leading-relaxed text-fg-2">
-              Latest: co-led the GoCare recommendation-engine rewrite.{' '}
-              <Term id="p50">Median latency</Term> cut by up to 50× (230 ms → 4.6 ms); peak
-              throughput 16.5 → 214 <Term id="rps">requests per second</Term>.
+              <TextWithTerms text={PROFILE.heroProof} used={usedTerms} />
             </p>
           </div>
 

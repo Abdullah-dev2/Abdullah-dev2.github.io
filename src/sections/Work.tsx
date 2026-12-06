@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AI_PLATFORM_CARD, CASE_STUDIES } from '../data/caseStudies';
+import type { GlossaryKey } from '../data/glossary';
 import type { LayerId } from '../data/types';
 import { LayerFilter, type FilterValue } from '../components/LayerFilter';
 import { PlatformWorkCard, WorkCard } from '../components/WorkCard';
@@ -8,11 +9,12 @@ export interface WorkProps {
   activeLayer: FilterValue;
   onChangeLayer: (value: FilterValue) => void;
   focusRequestCount: number;
+  usedTerms: Set<GlossaryKey>;
 }
 
 const VALID_LAYERS = new Set<LayerId>(['data', 'embeddings', 'models', 'evaluation', 'production']);
 
-export function Work({ activeLayer, onChangeLayer, focusRequestCount }: WorkProps) {
+export function Work({ activeLayer, onChangeLayer, focusRequestCount, usedTerms }: WorkProps) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -66,7 +68,12 @@ export function Work({ activeLayer, onChangeLayer, focusRequestCount }: WorkProp
 
         <div className="mt-4 grid gap-3 sm:mt-6 sm:gap-4 md:grid-cols-2">
           {featured.map((study) => (
-            <WorkCard key={study.slug} study={study} hidden={!matches(study.layers)} />
+            <WorkCard
+              key={study.slug}
+              study={study}
+              hidden={!matches(study.layers)}
+              usedTerms={usedTerms}
+            />
           ))}
 
           <PlatformWorkCard
@@ -75,7 +82,12 @@ export function Work({ activeLayer, onChangeLayer, focusRequestCount }: WorkProp
           />
 
           {rest.map((study) => (
-            <WorkCard key={study.slug} study={study} hidden={!matches(study.layers)} />
+            <WorkCard
+              key={study.slug}
+              study={study}
+              hidden={!matches(study.layers)}
+              usedTerms={usedTerms}
+            />
           ))}
         </div>
       </div>

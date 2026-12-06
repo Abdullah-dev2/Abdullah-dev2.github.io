@@ -119,31 +119,41 @@ describe('Portfolio v6 application', () => {
     expect(container.querySelector('#summary')).toBeInTheDocument();
   });
 
-  it('wraps first use of jargon terms on Home and case study pages', () => {
-    const { container: homeDom, unmount } = render(<App path="/" />);
-    expect(homeDom.querySelector('[data-term="p50"]')).toBeInTheDocument();
-    expect(homeDom.querySelector('[data-term="rps"]')).toBeInTheDocument();
-    unmount();
+  it('wraps first use of every glossary term appearing in rendered HTML on Home and every case study page', () => {
+    const termMatchers: { key: string; re: RegExp }[] = [
+      { key: 'p50', re: /\b(?:p50\s*\/\s*median latency|median latency|p50)\b/i },
+      { key: 'rps', re: /\brequests per second\b/i },
+      { key: 'tfidf', re: /\bTF-IDF\b/ },
+      { key: 'embeddings', re: /\bembeddings?\b/i },
+      { key: 'grpc', re: /\bgRPC\b/ },
+      { key: 'mlflow', re: /\bMLflow(?:\s+model)?\s+registry\b/i },
+      { key: 'temporal-split', re: /\btemporal split\b/i },
+      { key: 'popularity-baseline', re: /\bpopularity baseline\b/i },
+      { key: 'rag', re: /\bRAG\b/ },
+      { key: 'peft', re: /\bPEFT(?:\s*\/\s*LoRA)?\b/ },
+      { key: 'pass1', re: /\bpass@1\b/i },
+      { key: 'map50', re: /\bmAP@0\.5\b/i },
+      { key: 'dice-iou', re: /\b(?:Dice\s*\/\s*IoU|Dice\b|IoU\b)/ },
+    ];
 
-    const { container: recDom, unmount: unmountRec } = render(
-      <App path="/work/gocare-recommender/" />
-    );
-    expect(recDom.querySelector('[data-term="tfidf"]')).toBeInTheDocument();
-    expect(recDom.querySelector('[data-term="embeddings"]')).toBeInTheDocument();
-    expect(recDom.querySelector('[data-term="temporal-split"]')).toBeInTheDocument();
-    expect(recDom.querySelector('[data-term="popularity-baseline"]')).toBeInTheDocument();
-    expect(recDom.querySelector('[data-term="mlflow"]')).toBeInTheDocument();
-    expect(recDom.querySelector('[data-term="grpc"]')).toBeInTheDocument();
-    unmountRec();
+    for (const route of ROUTES) {
+      const { container, unmount } = render(<App path={route.path} />);
+      const main = container.querySelector('main')!;
+      // Clone and remove popover definitions so we inspect visible page copy only.
+      const clone = main.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('[popover]').forEach((el) => el.remove());
+      const visibleText = clone.textContent ?? '';
 
-    const { container: neoDom, unmount: unmountNeo } = render(<App path="/work/neo-arabic-eval/" />);
-    expect(neoDom.querySelector('[data-term="peft"]')).toBeInTheDocument();
-    expect(neoDom.querySelector('[data-term="pass1"]')).toBeInTheDocument();
-    unmountNeo();
-
-    const { container: seaDom } = render(<App path="/work/seazera/" />);
-    expect(seaDom.querySelector('[data-term="map50"]')).toBeInTheDocument();
-    expect(seaDom.querySelector('[data-term="dice-iou"]')).toBeInTheDocument();
+      for (const { key, re } of termMatchers) {
+        if (re.test(visibleText)) {
+          expect(
+            main.querySelector(`[data-term="${key}"]`),
+            `Expected ${route.path} to wrap first use of "${key}" in <Term>`
+          ).toBeInTheDocument();
+        }
+      }
+      unmount();
+    }
   });
 
   it('renders every case study page without skipping heading levels and with safe external links', () => {

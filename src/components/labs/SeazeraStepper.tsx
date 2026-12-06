@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SEAZERA_SAMPLES, SEAZERA_STEPS, type SeazeraStep } from '../../data/labs/seazera';
+import { samples, SEAZERA_STEPS, type SeazeraStep } from '../../data/labs/seazera';
 
 function SchematicSvg({ step }: { step: SeazeraStep['id'] }) {
   return (
@@ -116,7 +116,7 @@ function SchematicSvg({ step }: { step: SeazeraStep['id'] }) {
 export default function SeazeraStepper() {
   const [stepIdx, setStepIdx] = useState(0);
   const current = SEAZERA_STEPS[stepIdx];
-  const sample = SEAZERA_SAMPLES[0];
+  const sample = samples[0];
 
   return (
     <div className="space-y-6">
@@ -154,9 +154,37 @@ export default function SeazeraStepper() {
 
       {sample ? (
         <figure className="overflow-hidden rounded-xl border border-[var(--line)] bg-bg p-3">
-          <img src={sample.imageSrc} alt={sample.alt} className="w-full rounded-lg" />
+          <div className="relative">
+            <img src={sample.imageSrc} alt={sample.alt} className="w-full rounded-lg" />
+            <svg
+              viewBox={`0 0 ${sample.width} ${sample.height}`}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+            >
+              {current.id === 'detect' ? (
+                <rect
+                  x={sample.box.x}
+                  y={sample.box.y}
+                  width={sample.box.width}
+                  height={sample.box.height}
+                  fill="none"
+                  stroke="#7fd69a"
+                  strokeWidth="3"
+                  strokeDasharray="8 6"
+                />
+              ) : null}
+              {current.id === 'segment' ? (
+                <path
+                  d={sample.maskPath}
+                  fill="rgba(255,106,43,0.32)"
+                  stroke="#ff6a2b"
+                  strokeWidth="3"
+                />
+              ) : null}
+            </svg>
+          </div>
           <figcaption className="mt-2 font-mono text-xs text-fg-3">
-            {current.model} — {current.metric}
+            {current.model} — {current.id === 'classify' ? sample.diseaseLabel : current.metric}
           </figcaption>
         </figure>
       ) : (

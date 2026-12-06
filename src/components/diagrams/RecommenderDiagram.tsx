@@ -67,8 +67,8 @@ export function RecommenderDiagram() {
               FastAPI / gRPC serving
             </h3>
             <p className="diagram-node-text mt-1.5 text-sm text-fg-2">
-              Separate serving service delivering median latency down to 4.6 ms and up to 214
-              requests per second at peak.
+              Separate serving service: median latency 230 ms → 4.6 ms (up to 50× faster); peak
+              throughput 16.5 → 214 requests per second.
             </p>
           </div>
           <p className="mt-4 font-mono text-xs text-fg-3">Co-led split</p>

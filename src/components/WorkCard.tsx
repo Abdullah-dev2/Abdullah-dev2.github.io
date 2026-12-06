@@ -1,6 +1,8 @@
 import { ArrowRight } from 'lucide-react';
+import type { GlossaryKey } from '../data/glossary';
 import { PIPELINE_LAYERS } from '../data/layers';
 import type { CaseStudy, LayerId, PlatformCard } from '../data/types';
+import { TextWithTerms } from './TextWithTerms';
 
 function LayerDots({ layers }: { layers: LayerId[] }) {
   return (
@@ -26,9 +28,10 @@ function LayerDots({ layers }: { layers: LayerId[] }) {
 export interface WorkCardProps {
   study: CaseStudy;
   hidden?: boolean;
+  usedTerms: Set<GlossaryKey>;
 }
 
-export function WorkCard({ study, hidden = false }: WorkCardProps) {
+export function WorkCard({ study, hidden = false, usedTerms }: WorkCardProps) {
   const topResults = study.results.slice(0, 2);
   const stackTags = study.stack.slice(0, 5);
 
@@ -74,7 +77,9 @@ export function WorkCard({ study, hidden = false }: WorkCardProps) {
                 <dd className="tabular font-serif text-xl leading-none text-fg sm:text-2xl">
                   {res.display}
                 </dd>
-                <dt className="mt-0.5 text-xs text-fg-3">{res.label}</dt>
+                <dt className="mt-0.5 text-xs text-fg-3">
+                  <TextWithTerms text={res.label} used={usedTerms} />
+                </dt>
               </div>
             ))}
           </dl>
@@ -85,12 +90,12 @@ export function WorkCard({ study, hidden = false }: WorkCardProps) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <ul className="flex flex-wrap gap-1">
             {stackTags.map((tag) => (
-              <li
-                key={tag}
-                className="rounded-md border border-[var(--line)] bg-bg px-2 py-0.5 font-mono text-xs text-fg-2"
-              >
-                {tag}
-              </li>
+                <li
+                  key={tag}
+                  className="rounded-md border border-[var(--line)] bg-bg px-2 py-0.5 font-mono text-xs text-fg-2"
+                >
+                  <TextWithTerms text={tag} used={usedTerms} />
+                </li>
             ))}
           </ul>
           <p className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-accent transition-colors group-hover:text-accent-soft sm:text-sm">

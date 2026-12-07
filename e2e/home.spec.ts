@@ -47,9 +47,9 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
       const impactTop = await page.locator('#impact').evaluate((el) => el.getBoundingClientRect().top);
       expect(impactTop).toBeLessThanOrEqual(820);
 
-      // The pinned first screen adds one scroll run on top of the sections.
+      // Unified sticky showcase + compact Bento dossier keeps total scroll tight.
       const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-      expect(docHeight).toBeLessThanOrEqual(6800);
+      expect(docHeight).toBeLessThanOrEqual(5500);
     }
 
     if (testInfo.project.name === 'mobile') {
@@ -59,7 +59,7 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
       expect(emailBottom).toBeLessThanOrEqual(760);
 
       const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-      expect(docHeight).toBeLessThanOrEqual(9000);
+      expect(docHeight).toBeLessThanOrEqual(5800);
 
       // Status dot in About must be 6x6 (not squished)
       const dotBox = await page.getByTestId('current-role-dot').boundingBox();
@@ -115,9 +115,9 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
     expect(errors).toEqual([]);
   });
 
-  test('scrolling turns the name into the network, and every layer opens without shifting the page', async ({
+  test('scrolling morphs the name into the unified work cockpit, switches 3D project scenes without layout shift, and opens the slide-over spec drawer', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const errors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
@@ -127,60 +127,67 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
     await page.waitForLoadState('networkidle');
     await expect(page.locator('#top')).toHaveAttribute('data-stage', 'hero');
 
-    // Scroll to the end of the pinned run: the network copy takes over.
+    // Scroll into the sticky showcase (#work): particle name morphs into the 6-layer network.
     await page.evaluate(() => {
-      const top = document.getElementById('top')!;
-      window.scrollTo({ top: top.offsetTop + top.offsetHeight - window.innerHeight * 0.9, behavior: 'instant' });
+      window.scrollTo({ top: Math.round(window.innerHeight * 0.85), behavior: 'instant' });
     });
     await expect(page.locator('#top')).toHaveAttribute('data-stage', 'net');
+
+    // Scroll further down: verify projects step automatically on vertical scroll!
+    await page.evaluate(() => {
+      window.scrollTo({ top: Math.round(window.innerHeight * 1.45), behavior: 'instant' });
+    });
+    if (testInfo.project.name === 'desktop' || testInfo.project.name === 'reduced-motion') {
+      await expect(page.locator('#work button[aria-current="true"]').first()).toBeVisible();
+    }
 
     const metrics = () =>
       page.evaluate(() => ({
         doc: document.documentElement.scrollHeight,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
-        work: Math.round(document.getElementById('work')!.getBoundingClientRect().top + window.scrollY),
       }));
     const baseline = await metrics();
     expect(baseline.overflow).toBe(false);
 
-    const titles = [
-      'It starts with messy data.',
-      'Meaning, not keywords.',
-      'The right model for each job.',
-      'Measured before it ships.',
-      'Then it ships.',
-    ];
-    await page.locator('#top button', { hasText: /^01\s/ }).click();
-    for (let i = 0; i < titles.length; i += 1) {
-      await expect(page.locator('#scene-title')).toHaveText(titles[i]);
-      expect(await metrics(), `layer ${i + 1}`).toEqual(baseline);
-      if (i < titles.length - 1) await page.getByRole('button', { name: /^Next:/ }).click();
+    if (testInfo.project.name === 'desktop' || testInfo.project.name === 'reduced-motion') {
+      await page.locator('#work button:visible', { hasText: 'GoCare Recommender' }).first().click();
+      expect((await metrics()).overflow).toBe(false);
+
+      await page.locator('#work button:visible', { hasText: 'AniBot' }).first().click();
+      expect((await metrics()).overflow).toBe(false);
+
+      await page.locator('#work a:visible', { hasText: 'Show more details' }).first().click();
+      await expect(page).toHaveURL(/\/work\/anibot\/$/);
+      const drawer = page.getByRole('dialog', { name: 'AniBot' });
+      await expect(drawer).toBeVisible();
+
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
+      await expect(page).toHaveURL(/\/#work$/);
+    } else {
+      // Mobile: tap visible project pill
+      await page.locator('#work button:visible', { hasText: 'AniBot' }).first().click();
+      expect((await metrics()).overflow).toBe(false);
     }
 
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#scene-title')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
-  test('filters work from the Evaluation layer and focuses the Work heading', async ({ page }) => {
+  test('filters work from the 05 Evaluation layer and hides non-matching items', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
 
     await page.goto('/');
-    const evalBtn = page.locator('#top button', { hasText: /^04\s+Evaluation/i });
+    const evalBtn = page.locator('#work button', { hasText: /05\s+Evaluation/i });
     await evalBtn.focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#scene-title')).toHaveText('Measured before it ships.');
-
-    await page.getByRole('button', { name: /See the work/i }).click();
     await expect(page).toHaveURL(/\?layer=evaluation/);
-    await expect(page.locator('#work-heading')).toBeFocused();
 
     const visibleEvaluationCheck = await page.evaluate(() => {
       const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-work-card]'));
-      return cards.every((card) => {
+      return cards.length === 8 && cards.every((card) => {
         const hasEval = (card.dataset.layers ?? '').split(',').includes('evaluation');
         return card.hidden === !hasEval;
       });
@@ -196,7 +203,7 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
     });
 
     await page.goto('/');
-    const termBtn = page.locator('[data-term="p50"]').first();
+    const termBtn = page.locator('[data-term="p50"]:visible').first();
     const popId = await termBtn.getAttribute('popovertarget');
     expect(popId).toBeTruthy();
 

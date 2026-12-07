@@ -1,19 +1,32 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { WORK_ITEMS } from '../data/caseStudies';
 import type { GlossaryKey } from '../data/glossary';
-import type { LayerId } from '../data/types';
+import { PIPELINE_LAYERS } from '../data/layers';
+import type { FilterValue } from '../data/types';
 import type { CopyState } from '../lib/hooks';
+import type { NameLine } from '../lib/latentField';
 import { prefersReducedMotion } from '../lib/motion';
-import { Work } from '../sections/Work';
+import { canDrawParticles } from '../lib/webgl';
+import { ProjectDrawer } from '../components/case/ProjectDrawer';
+import { AskSheet } from '../components/stage/AskSheet';
+import { FieldCanvas, type FieldHandle, type StageMode } from '../components/stage/FieldCanvas';
+import { HeroStage, type HeroStageState } from '../components/stage/HeroStage';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { About } from '../sections/About';
 import { Contact } from '../sections/Contact';
-import type { FilterValue } from '../components/LayerFilter';
-import { AskSheet } from '../components/stage/AskSheet';
-import { HeroStage } from '../components/stage/HeroStage';
+import { Work } from '../sections/Work';
 
 export interface HomePageProps {
   copyState: CopyState;
   onCopyEmail: () => void;
 }
+
+type ShowcaseView = 'hero' | 'between' | 'work';
+
+const WORK_START_SP = 0.19;
+const WORK_SPAN_SP = 0.81;
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 function updateUrlLayer(value: FilterValue) {
   if (typeof window === 'undefined') return;
@@ -23,73 +36,392 @@ function updateUrlLayer(value: FilterValue) {
   } else {
     url.searchParams.set('layer', value);
   }
-  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-}
-
-interface BelowFoldProps extends HomePageProps {
-  activeLayer: FilterValue;
-  onChangeLayer: (value: FilterValue) => void;
-  focusRequestCount: number;
-}
-
-/**
- * Everything under the first screen. It sits in its own Suspense boundary so
- * React hydrates it after the hero, in small slices instead of one long task.
- */
-function BelowFold({ activeLayer, onChangeLayer, focusRequestCount, copyState, onCopyEmail }: BelowFoldProps) {
-  // Created on every render, so first-use term wrapping stays pure even if
-  // React restarts this subtree's hydration.
-  const usedTerms = new Set<GlossaryKey>();
-  return (
-    <>
-      <Work
-        activeLayer={activeLayer}
-        onChangeLayer={onChangeLayer}
-        focusRequestCount={focusRequestCount}
-        usedTerms={usedTerms}
-      />
-      <About usedTerms={usedTerms} />
-      <Contact copyState={copyState} onCopyEmail={onCopyEmail} />
-    </>
-  );
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
+  const [engine, setEngine] = useState<'pending' | 'on' | 'off'>('pending');
+  const [particles, setParticles] = useState(false);
+  const [nameBy, setNameBy] = useState<'pending' | 'particles' | 'dom'>('pending');
+  const [count, setCount] = useState(0);
+  const [stage, setStage] = useState<HeroStageState>('hero');
+  const [view, setView] = useState<ShowcaseView>('hero');
+  const [stageMode, setStageMode] = useState<StageMode>('cockpit');
+
+  const [activeScene, setActiveScene] = useState(0);
   const [activeLayer, setActiveLayer] = useState<FilterValue>('all');
+  const [hoveredLayer, setHoveredLayer] = useState(-1);
   const [focusRequestCount, setFocusRequestCount] = useState(0);
+
+  const [openSlug, setOpenSlug] = useState<string | null>(null);
   const [askOpen, setAskOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+
+  const showcaseRef = useRef<HTMLDivElement | null>(null);
+  const pinRef = useRef<HTMLDivElement | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const lineRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const fieldRef = useRef<FieldHandle | null>(null);
+
+  const stageRef = useRef<HeroStageState>('hero');
+  const viewRef = useRef<ShowcaseView>('hero');
+  const stageModeRef = useRef<StageMode>('cockpit');
+  const activeSceneRef = useRef(0);
+  activeSceneRef.current = activeScene;
+  const activeLayerRef = useRef<FilterValue>('all');
+  activeLayerRef.current = activeLayer;
+  const morphRef = useRef(0);
+  const ambientRef = useRef(0);
+  const particlesRef = useRef(false);
+
+  // Temporary lock while smooth-scrolling to a clicked project so intermediate scenes don't flash.
+  const lockSceneRef = useRef<number | null>(null);
+  const lockUntilRef = useRef(0);
+
+  const getOrderedStops = useCallback((layer: FilterValue): number[] => {
+    const matching = WORK_ITEMS.filter((w) => layer === 'all' || w.layers.includes(layer)).map((w) => w.scene);
+    return [0, ...(matching.length > 0 ? matching : WORK_ITEMS.map((w) => w.scene))];
+  }, []);
+
+  useEffect(() => {
+    const ok = canDrawParticles();
+    setEngine(ok ? 'on' : 'off');
+    if (!ok) {
+      setNameBy('dom');
+      return;
+    }
+    const t = window.setTimeout(() => setNameBy((v) => (v === 'pending' ? 'dom' : v)), 4000);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const measureName = useCallback((_canvas: HTMLCanvasElement): NameLine[] | null => {
+    const heroEl = heroRef.current;
+    if (!heroEl) return null;
+    const hRect = heroEl.getBoundingClientRect();
+    const lines: NameLine[] = [];
+    for (const el of lineRefs.current) {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (r.width === 0 || r.height === 0) return null;
+      lines.push({
+        text: el.textContent ?? '',
+        left: r.left - hRect.left,
+        top: r.top - hRect.top,
+        height: r.height,
+        font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
+        letterSpacing: parseFloat(cs.letterSpacing) || 0,
+      });
+    }
+    return lines;
+  }, []);
+
+  const onNameReady = useCallback((built: boolean, n: number) => {
+    setNameBy(built ? 'particles' : 'dom');
+    if (!built) return;
+    setCount(n);
+    fieldRef.current?.setMorph(morphRef.current);
+    fieldRef.current?.setAmbient(ambientRef.current);
+  }, []);
+
+  const onIntro = useCallback((p: number) => {
+    if (p >= 0.55 && !particlesRef.current) {
+      particlesRef.current = true;
+      setParticles(true);
+    }
+  }, []);
+
+  const onFallback = useCallback(() => {
+    particlesRef.current = false;
+    setParticles(false);
+    setNameBy('dom');
+    setEngine('off');
+  }, []);
+
+  /** Smoothly scrolls the sticky showcase to the exact scroll band for `targetScene` (0..8). */
+  const scrollToScene = useCallback(
+    (targetScene: number, instantScroll = false) => {
+      const showcase = showcaseRef.current;
+      const pin = pinRef.current;
+      setActiveScene(targetScene);
+      if (targetScene === 0) {
+        setAnnouncement('6-layer pipeline network overview');
+      } else {
+        const item = WORK_ITEMS[targetScene - 1];
+        if (item) setAnnouncement(`${item.title}: ${item.plain}`);
+      }
+      if (!showcase || !pin) return;
+      const distance = showcase.offsetHeight - pin.offsetHeight;
+      if (distance <= 0) return;
+
+      const stops = getOrderedStops(activeLayerRef.current);
+      const stopIdx = Math.max(0, stops.indexOf(targetScene));
+      const targetSp = WORK_START_SP + ((stopIdx + 0.45) / stops.length) * WORK_SPAN_SP;
+
+      const pinTop = parseFloat(getComputedStyle(pin).top) || 0;
+      const top = showcase.getBoundingClientRect().top + window.scrollY - pinTop + distance * targetSp;
+      const immediate = instantScroll || prefersReducedMotion();
+      lockSceneRef.current = targetScene;
+      lockUntilRef.current = performance.now() + (immediate ? 80 : 750);
+
+      if (typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: Math.max(0, top), behavior: immediate ? 'auto' : 'smooth' });
+      }
+    },
+    [getOrderedStops],
+  );
+
+  const scrollToHero = useCallback(() => {
+    lockSceneRef.current = 0;
+    lockUntilRef.current = performance.now() + 650;
+    setActiveScene(0);
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
+  }, []);
+
+  // Scroll listener: drives Name -> Network morph, steps through all visible project scenes, and fades to ambient at #about.
+  useEffect(() => {
+    const showcase = showcaseRef.current;
+    const pin = pinRef.current;
+    if (!showcase || !pin) return;
+    let raf = 0;
+    let pinTop = 0;
+    const measure = () => {
+      pinTop = parseFloat(getComputedStyle(pin).top) || 0;
+    };
+
+    const update = () => {
+      raf = 0;
+      const distance = showcase.offsetHeight - pin.offsetHeight;
+      const sp = distance > 0 ? clamp01((pinTop - showcase.getBoundingClientRect().top) / distance) : 0;
+      showcase.style.setProperty('--sp', sp.toFixed(4));
+
+      const morph = clamp01((sp - 0.02) / 0.16);
+      morphRef.current = morph;
+      fieldRef.current?.setMorph(morph);
+
+      const nextStage: HeroStageState = sp < 0.06 ? 'hero' : sp > 0.16 ? 'net' : 'between';
+      if (stageRef.current !== nextStage) {
+        stageRef.current = nextStage;
+        setStage(nextStage);
+      }
+
+      const nextView: ShowcaseView = sp < 0.12 ? 'hero' : sp > 0.17 ? 'work' : 'between';
+      if (viewRef.current !== nextView) {
+        viewRef.current = nextView;
+        setView(nextView);
+      }
+
+      const now = performance.now();
+      if (now >= lockUntilRef.current) {
+        lockSceneRef.current = null;
+        if (sp < 0.14) {
+          if (activeSceneRef.current !== 0) setActiveScene(0);
+        } else if (sp >= WORK_START_SP - 0.02) {
+          const stops = getOrderedStops(activeLayerRef.current);
+          const norm = clamp01((sp - WORK_START_SP) / WORK_SPAN_SP);
+          const idx = Math.min(stops.length - 1, Math.floor(norm * stops.length));
+          const target = stops[idx] ?? 0;
+          if (activeSceneRef.current !== target) {
+            setActiveScene(target);
+          }
+        }
+      }
+
+      const aboutEl = document.getElementById('about');
+      if (aboutEl) {
+        const aTop = aboutEl.getBoundingClientRect().top;
+        const vh = Math.max(1, window.innerHeight);
+        const amb = clamp01((vh * 0.85 - aTop) / (vh * 0.5));
+        ambientRef.current = amb;
+        fieldRef.current?.setAmbient(amb);
+
+        const nextMode: StageMode = amb > 0.55 ? 'ambient' : 'cockpit';
+        if (stageModeRef.current !== nextMode) {
+          stageModeRef.current = nextMode;
+          setStageMode(nextMode);
+          fieldRef.current?.setScene(nextMode === 'ambient' ? 0 : activeSceneRef.current);
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
+    measure();
+    update();
+
+    // Honor initial #work hash on page load.
+    if (window.location.hash === '#work') {
+      window.setTimeout(() => scrollToScene(0, true), 0);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [getOrderedStops, scrollToScene]);
+
+  useEffect(() => {
+    if (stageModeRef.current === 'cockpit') {
+      fieldRef.current?.setScene(activeScene);
+    }
+  }, [activeScene]);
 
   const handleChangeLayer = useCallback((value: FilterValue) => {
     setActiveLayer(value);
     updateUrlLayer(value);
+    const idx = value === 'all' ? -1 : PIPELINE_LAYERS.findIndex((l) => l.id === value);
+    fieldRef.current?.setFocus(idx);
   }, []);
 
-  const handleSelectHeroLayer = useCallback((layerId: LayerId) => {
-    setActiveLayer(layerId);
-    updateUrlLayer(layerId);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('layer-filter', { detail: layerId }));
-      const workEl = document.getElementById('work');
-      if (workEl && typeof workEl.scrollIntoView === 'function') {
-        workEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-      }
+  const handleHoverLayer = useCallback(
+    (idx: number) => {
+      setHoveredLayer(idx);
+      const fallbackIdx = activeLayer === 'all' ? -1 : PIPELINE_LAYERS.findIndex((l) => l.id === activeLayer);
+      fieldRef.current?.setFocus(idx >= 0 ? idx : fallbackIdx);
+    },
+    [activeLayer],
+  );
+
+  // Clicking a column on the 3D neural network filters Work to that layer.
+  const handleCanvasSelectLayer = useCallback(
+    (layerIdx: number) => {
+      const layer = PIPELINE_LAYERS[layerIdx];
+      if (!layer) return;
+      const next: FilterValue = activeLayer === layer.id ? 'all' : layer.id;
+      handleChangeLayer(next);
+      fieldRef.current?.fire();
+      if (viewRef.current === 'hero') scrollToScene(0);
+      setAnnouncement(next === 'all' ? 'Showing all pipeline layers' : `Filtered by ${layer.name} layer`);
+    },
+    [activeLayer, handleChangeLayer, scrollToScene],
+  );
+
+  // Clicking empty background ONLY jumps from the Hero name into Work; inside Work it never accidentally skips projects.
+  const handleCanvasAdvance = useCallback(() => {
+    if (viewRef.current === 'hero') {
+      scrollToScene(0);
     }
-    setFocusRequestCount((n) => n + 1);
+  }, [scrollToScene]);
+
+  // Slide-over Project Spec Drawer + /work/<slug>/ URL sync
+  const handleOpenStudy = useCallback((slug: string) => {
+    const item = WORK_ITEMS.find((w) => w.id === slug);
+    if (item) {
+      lockSceneRef.current = item.scene;
+      lockUntilRef.current = performance.now() + 500;
+      setActiveScene(item.scene);
+    }
+    setOpenSlug(slug);
+    if (typeof window !== 'undefined' && window.location.pathname !== `/work/${slug}/`) {
+      window.history.pushState({ drawerSlug: slug }, '', `/work/${slug}/`);
+    }
+  }, []);
+
+  const handleSwitchDrawerSlug = useCallback((slug: string) => {
+    const item = WORK_ITEMS.find((w) => w.id === slug);
+    if (item) {
+      lockSceneRef.current = item.scene;
+      lockUntilRef.current = performance.now() + 500;
+      setActiveScene(item.scene);
+    }
+    setOpenSlug(slug);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({ drawerSlug: slug }, '', `/work/${slug}/`);
+    }
+  }, []);
+
+  const handleCloseStudy = useCallback(() => {
+    setOpenSlug(null);
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/work/')) {
+      window.history.pushState(null, '', `/${window.location.search}#work`);
+    }
   }, []);
 
   useEffect(() => {
-    const onExternalFilter = (event: Event) => {
-      const detail = (event as CustomEvent<LayerId>).detail;
-      if (detail) {
-        setActiveLayer(detail);
-        updateUrlLayer(detail);
+    const onPopState = () => {
+      const m = window.location.pathname.match(/^\/work\/([^/]+)\/?$/);
+      if (m) {
+        const slug = m[1];
+        const item = WORK_ITEMS.find((w) => w.id === slug);
+        if (item) setActiveScene(item.scene);
+        setOpenSlug(slug);
+      } else {
+        setOpenSlug(null);
       }
     };
-    window.addEventListener('layer-filter', onExternalFilter);
-    return () => window.removeEventListener('layer-filter', onExternalFilter);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Closed at load, so it hydrates after the first screen too.
+  const handleSelectHeroProject = useCallback(
+    (slug: string) => {
+      const item = WORK_ITEMS.find((w) => w.id === slug);
+      if (item) scrollToScene(item.scene);
+    },
+    [scrollToScene],
+  );
+
+  const scrollToElement = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    }
+  }, []);
+
+  // TopBar navigation, AskSheet triggers, and deep links.
+  useEffect(() => {
+    const onNavSection = (e: Event) => {
+      const section = (e as CustomEvent<string>).detail;
+      setOpenSlug(null);
+      if (window.location.pathname.startsWith('/work/')) {
+        window.history.pushState(null, '', `/${window.location.search}`);
+      }
+      if (section === 'top') scrollToHero();
+      else if (section === 'work') scrollToScene(0);
+      else if (section === 'about' || section === 'contact') scrollToElement(section);
+    };
+    const onOpenAsk = () => setAskOpen(true);
+    const onOpenLayer = (e: Event) => {
+      const idx = (e as CustomEvent<number>).detail;
+      const layer = typeof idx === 'number' ? PIPELINE_LAYERS[idx] : undefined;
+      if (!layer) return;
+      handleChangeLayer(layer.id);
+      fieldRef.current?.fire();
+      scrollToScene(0);
+      setFocusRequestCount((n) => n + 1);
+    };
+    const onOpenStudy = (e: Event) => {
+      const slug = (e as CustomEvent<string>).detail;
+      if (typeof slug === 'string') handleOpenStudy(slug);
+    };
+
+    window.addEventListener('nav-section', onNavSection);
+    window.addEventListener('open-ask', onOpenAsk);
+    window.addEventListener('open-layer', onOpenLayer);
+    window.addEventListener('open-study', onOpenStudy);
+    return () => {
+      window.removeEventListener('nav-section', onNavSection);
+      window.removeEventListener('open-ask', onOpenAsk);
+      window.removeEventListener('open-layer', onOpenLayer);
+      window.removeEventListener('open-study', onOpenStudy);
+    };
+  }, [handleChangeLayer, handleOpenStudy, scrollToElement, scrollToHero, scrollToScene]);
+
+  const handlePulseSkillLayer = useCallback((layerIdx: number) => {
+    fieldRef.current?.setFocus(layerIdx);
+    if (layerIdx >= 0) fieldRef.current?.fire();
+  }, []);
+
   const askSheet = useMemo(
     () => (
       <Suspense fallback={null}>
@@ -99,24 +431,86 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     [askOpen],
   );
 
+  const usedTerms = new Set<GlossaryKey>();
+
   return (
     <>
-      <HeroStage
-        copyState={copyState}
-        onCopyEmail={onCopyEmail}
-        onFilterLayer={handleSelectHeroLayer}
-        onAsk={() => setAskOpen(true)}
-      />
+      {engine === 'on' ? (
+        <ErrorBoundary fallback={null} onError={onFallback}>
+          <FieldCanvas
+            handleRef={fieldRef}
+            mode={stageMode}
+            measureName={measureName}
+            onNameReady={onNameReady}
+            onIntro={onIntro}
+            onSelect={handleCanvasSelectLayer}
+            onAdvance={handleCanvasAdvance}
+            onHover={setHoveredLayer}
+            onFallback={onFallback}
+          />
+        </ErrorBoundary>
+      ) : null}
+
+      {/* Unified sticky scroll-and-click showcase: Hero Name -> 6-Layer Network -> 8 Living Projects */}
+      <div id="showcase" ref={showcaseRef} data-view={view} className="showcase-pin relative">
+        <div ref={pinRef} className="showcase-pin-inner">
+          <HeroStage
+            sectionRef={heroRef}
+            lineRefs={lineRefs}
+            stage={stage}
+            particles={particles}
+            nameBy={nameBy}
+            count={count}
+            copyState={copyState}
+            onCopyEmail={onCopyEmail}
+            onAsk={() => setAskOpen(true)}
+            onJumpToWork={() => scrollToScene(0)}
+            onSelectProjectSlug={handleSelectHeroProject}
+            onFocusSection={() => {
+              if (viewRef.current !== 'hero') scrollToHero();
+            }}
+          />
+
+          <Suspense fallback={null}>
+            <Work
+              activeScene={activeScene}
+              onSelectScene={(scene) => scrollToScene(scene)}
+              activeLayer={activeLayer}
+              onChangeLayer={handleChangeLayer}
+              hoveredLayer={hoveredLayer}
+              onHoverLayer={handleHoverLayer}
+              onOpenStudy={handleOpenStudy}
+              onSkipToAbout={() => scrollToElement('about')}
+              onFocusSection={() => {
+                if (viewRef.current === 'hero') scrollToScene(activeSceneRef.current);
+              }}
+              focusRequestCount={focusRequestCount}
+              engineState={engine}
+              usedTerms={usedTerms}
+            />
+          </Suspense>
+        </div>
+      </div>
+
       <Suspense fallback={null}>
-        <BelowFold
-          activeLayer={activeLayer}
-          onChangeLayer={handleChangeLayer}
-          focusRequestCount={focusRequestCount}
-          copyState={copyState}
-          onCopyEmail={onCopyEmail}
+        <About
+          usedTerms={usedTerms}
+          onOpenStudy={handleOpenStudy}
+          onPulseLayer={handlePulseSkillLayer}
         />
+        <Contact copyState={copyState} onCopyEmail={onCopyEmail} />
       </Suspense>
+
+      <ProjectDrawer
+        slug={openSlug}
+        onClose={handleCloseStudy}
+        onSelectSlug={handleSwitchDrawerSlug}
+      />
       {askSheet}
+
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
     </>
   );
 }

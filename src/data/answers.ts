@@ -25,7 +25,7 @@ export interface AnswerEntry {
   phrasings: string;
   answer: string;
   links: AnswerLink[];
-  /** Pipeline layer index (0..4) whose scene illustrates the answer. */
+  /** Pipeline layer index (0..5) whose column/scene illustrates the answer. */
   layer?: number;
   source: Source;
 }
@@ -44,7 +44,7 @@ export const ANSWERS: AnswerEntry[] = [
     answer:
       'I ship AI to production and measure it before it ships. At Adwat I co-led the GoCare recommendation rewrite (median latency up to 50× faster, peak throughput 16.5 → 214 requests per second) and built LLM Council, where one chairman model matched the full council at 3.6–4.1× lower cost. I work in Arabic and English.',
     links: [RESUME, { label: 'GoCare case study', href: '/work/gocare-recommender/' }],
-    layer: 4,
+    layer: 5,
     source: 'resume',
   },
   {
@@ -76,7 +76,7 @@ export const ANSWERS: AnswerEntry[] = [
     answer:
       'Co-leading the GoCare recommendation-engine rewrite: median latency went from 230 ms to 4.6 ms (up to 50× faster) and peak throughput from 16.5 to 214 requests per second, while tests grew from 479 to about 2,000 at 95% coverage.',
     links: [{ label: 'Read the case study', href: '/work/gocare-recommender/' }],
-    layer: 4,
+    layer: 5,
     source: 'resume',
   },
   {
@@ -128,7 +128,7 @@ export const ANSWERS: AnswerEntry[] = [
       { label: 'GoCare AI agents', href: '/work/gocare-ai-agents/' },
       { label: 'AniBot', href: '/work/anibot/' },
     ],
-    layer: 2,
+    layer: 3,
     source: 'resume',
   },
   {
@@ -157,7 +157,7 @@ export const ANSWERS: AnswerEntry[] = [
       { label: 'LLM Council v2', href: '/work/llm-council/' },
       { label: 'GoCare recommendation engine', href: '/work/gocare-recommender/' },
     ],
-    layer: 3,
+    layer: 4,
     source: 'resume',
   },
   {

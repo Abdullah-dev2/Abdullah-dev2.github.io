@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PROFILE, HEADLINE } from '../src/data/profile';
@@ -6,7 +6,19 @@ import { CASE_STUDIES, AI_PLATFORM_CARD, COUNCIL_NUMBERS } from '../src/data/cas
 import { PIPELINE_LAYERS } from '../src/data/layers';
 import { EXPERIENCE, EDUCATION, RECOGNITION, CERTIFICATIONS, SKILL_GROUPS } from '../src/data/about';
 import { GLOSSARY } from '../src/data/glossary';
-import { buildNetwork, mulberry32 } from '../src/lib/scenes';
+import {
+  buildAgents,
+  buildAnibot,
+  buildCouncil,
+  buildFish,
+  buildHand,
+  buildNeoEval,
+  buildNetwork,
+  buildPlatform,
+  buildRecommender,
+  flowPoint,
+  mulberry32,
+} from '../src/lib/scenes';
 import { pickParticleCount } from '../src/lib/latentField';
 
 function walkFiles(dir: string): string[] {
@@ -77,7 +89,14 @@ describe('v2 data model and fact ledger (T1.1)', () => {
   });
 
   it('keeps layers, about, skills and glossary complete', () => {
-    expect(PIPELINE_LAYERS.map((l) => l.name)).toEqual(['Data', 'Embeddings', 'Models', 'Evaluation', 'Production']);
+    expect(PIPELINE_LAYERS.map((l) => l.name)).toEqual([
+      'Data',
+      'Embeddings',
+      'Models',
+      'Agents & RAG',
+      'Evaluation',
+      'Production',
+    ]);
     expect(EXPERIENCE.map((e) => e.org)).toEqual(['Adwat', 'iSchool', 'Hash Plus']);
     expect(EDUCATION.school).toBe('Kafr El-Sheikh University');
     for (const group of SKILL_GROUPS) expect(group.items.length).toBeGreaterThan(2);
@@ -96,6 +115,45 @@ describe('Hero network engine (T1.2)', () => {
     expect(net.shape.pos.every(Number.isFinite)).toBe(true);
     expect(net.shape.col.every(Number.isFinite)).toBe(true);
     PIPELINE_LAYERS.forEach((_, i) => expect(net.shape.anchors[`layer-${i}`]).toBeDefined());
+  });
+
+  it('builds finite animated 3D particle geometry for all 8 project sculptures', () => {
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    try {
+      const count = 800;
+      const builders = [
+        buildRecommender,
+        buildCouncil,
+        buildNeoEval,
+        buildAgents,
+        buildFish,
+        buildPlatform,
+        buildAnibot,
+        buildHand,
+      ];
+      const out0 = new Float32Array(3);
+      const out1 = new Float32Array(3);
+      for (const build of builders) {
+        const shape = build(count, mulberry32(42));
+        expect(shape.pos).toHaveLength(count * 3);
+        expect(shape.col).toHaveLength(count * 4);
+        expect(shape.pos.every(Number.isFinite)).toBe(true);
+        expect(shape.col.every(Number.isFinite)).toBe(true);
+        expect(Object.keys(shape.anchors).length).toBeGreaterThan(0);
+
+        let moved = 0;
+        for (let i = 0; i < count; i += 17) {
+          flowPoint(shape, i, 0, out0);
+          flowPoint(shape, i, 1.8, out1);
+          expect(out0.every(Number.isFinite)).toBe(true);
+          expect(out1.every(Number.isFinite)).toBe(true);
+          if (Math.hypot(out1[0] - out0[0], out1[1] - out0[1], out1[2] - out0[2]) > 1e-4) moved += 1;
+        }
+        expect(moved).toBeGreaterThan(0);
+      }
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('selects 6000 or 10000 particles depending on hardware', () => {

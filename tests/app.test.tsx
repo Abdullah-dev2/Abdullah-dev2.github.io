@@ -62,30 +62,54 @@ describe('Portfolio v8 application', () => {
     ).toBe(true);
   });
 
-  it('opens a layer scene from the layer list, steps through layers, and filters work on request', async () => {
-    const user = userEvent.setup();
-    const { container } = render(<App path="/" />);
+  it('filters work by pipeline layer, inspects projects in the 3D cockpit, and opens the slide-over spec drawer with URL sync', async () => {
+    const proto = HTMLDialogElement.prototype as HTMLDialogElement & {
+      showModal: () => void;
+      close: () => void;
+    };
+    const original = { showModal: proto.showModal, close: proto.close };
+    proto.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+    proto.close = function close(this: HTMLDialogElement) {
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
 
-    await user.click(screen.getByRole('button', { name: /^04 Evaluation/i }));
-    expect(screen.getByRole('heading', { level: 2, name: 'Measured before it ships.' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Evaluation layer' })).toHaveAttribute('aria-current', 'step');
+    try {
+      const user = userEvent.setup();
+      const { container } = render(<App path="/" />);
 
-    await user.click(screen.getByRole('button', { name: /Next: Production/i }));
-    expect(screen.getByRole('heading', { level: 2, name: 'Then it ships.' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Production layer' })).toHaveAttribute('aria-current', 'step');
+      // Filter by 05 Evaluation layer
+      await user.click(screen.getByRole('button', { name: /05\s*Evaluation/i }));
+      expect(window.location.search).toBe('?layer=evaluation');
+      const cards = Array.from(container.querySelectorAll<HTMLElement>('[data-work-card]'));
+      expect(cards.length).toBe(8);
+      for (const card of cards) {
+        const layers = (card.dataset.layers ?? '').split(',');
+        expect(card.hidden).toBe(!layers.includes('evaluation'));
+      }
 
-    await user.click(screen.getByRole('button', { name: /See the work/i }));
-    expect(window.location.search).toBe('?layer=production');
-    const cards = Array.from(container.querySelectorAll<HTMLElement>('[data-work-card]'));
-    expect(cards.length).toBeGreaterThan(0);
-    for (const card of cards) {
-      const layers = (card.dataset.layers ?? '').split(',');
-      expect(card.hidden).toBe(!layers.includes('production'));
+      // Reset to All layers
+      await user.click(screen.getByRole('button', { name: /^All \(8\)$/i }));
+      expect(window.location.search).toBe('');
+
+      // Select AniBot in the desktop rail and open its slide-over Bento Spec Drawer
+      const anibotBtns = screen.getAllByRole('button', { name: /AniBot/i });
+      await user.click(anibotBtns[0]);
+      const moreDetailsLinks = screen.getAllByRole('link', { name: /Show more details/i });
+      await user.click(moreDetailsLinks[0]);
+
+      expect(window.location.pathname).toBe('/work/anibot/');
+      const drawer = screen.getByRole('dialog', { name: 'AniBot' });
+      expect(drawer).toHaveAttribute('open');
+
+      await user.click(within(drawer).getByRole('button', { name: /Close project details/i }));
+      expect(window.location.pathname).toBe('/');
+    } finally {
+      proto.showModal = original.showModal;
+      proto.close = original.close;
     }
-
-    await user.click(screen.getByRole('button', { name: /^All\s+layers$/ }));
-    expect(screen.queryByRole('heading', { level: 2, name: 'Then it ships.' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^05 Production/i })).toBeInTheDocument();
   });
 
   it('answers a typed question from the site facts, admits when it does not know, and links to the network', async () => {
@@ -122,10 +146,10 @@ describe('Portfolio v8 application', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Why hire you?' }));
       expect(await within(dialog).findByText(/I ship AI to production/, { selector: '.panel-in p' })).toBeInTheDocument();
 
-      // The hire answer is illustrated by the Production layer of the network.
+      // The hire answer is illustrated by the Production layer of the 6-layer network.
       await user.click(within(dialog).getByRole('button', { name: /See it in the network: Production/i }));
       expect(dialog).not.toHaveAttribute('open');
-      expect(screen.getByRole('heading', { level: 2, name: 'Then it ships.' })).toBeInTheDocument();
+      expect(window.location.search).toBe('?layer=production');
     } finally {
       proto.showModal = original.showModal;
       proto.close = original.close;

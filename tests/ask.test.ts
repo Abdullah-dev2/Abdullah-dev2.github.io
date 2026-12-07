@@ -54,7 +54,7 @@ describe('Ask the network (in-browser retrieval)', () => {
       ids.add(a.id);
       expect(a.answer).not.toMatch(/TODO|TBD|OWNER INPUT|undefined/);
       if (a.layer !== undefined) expect(a.layer).toBeGreaterThanOrEqual(0);
-      if (a.layer !== undefined) expect(a.layer).toBeLessThanOrEqual(4);
+      if (a.layer !== undefined) expect(a.layer).toBeLessThanOrEqual(5);
     }
   });
 });

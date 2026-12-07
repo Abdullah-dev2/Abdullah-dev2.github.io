@@ -25,12 +25,15 @@
 
 import { createRenderer, MAX_LAYERS, pickBackend, type FrameParams } from './fieldRenderer';
 import {
-  buildBars,
-  buildClusters,
+  buildAgents,
+  buildAnibot,
+  buildCouncil,
   buildFish,
-  buildFlow,
+  buildHand,
+  buildNeoEval,
   buildNetwork,
-  buildTokens,
+  buildPlatform,
+  buildRecommender,
   flowPoint,
   flowWrapped,
   LAYER_GAP,
@@ -38,6 +41,7 @@ import {
   mulberry32,
   permuteArray,
   permuteShape,
+  smoothstep,
   type NetworkLayer,
   type Shape,
   type Token,
@@ -80,7 +84,7 @@ export interface LatentFieldConfig {
   count?: number;
   reducedMotion: boolean;
   layers: NetworkLayer[];
-  tokens: Token[];
+  tokens?: Token[];
   labels?: SceneLabel[];
   layout: (cssWidth: number, cssHeight: number) => LatentLayout;
   /** Column under the pointer while the network is showing (-1 = none). */
@@ -100,7 +104,7 @@ export interface LatentFieldConfig {
 
 export interface LatentField {
   readonly count: number;
-  /** 0 = network, 1..5 = the scene for pipeline layer (scene - 1). */
+  /** 0 = 6-layer network hub, 1..8 = project 3D sculptures. */
   setScene(scene: number): void;
   /** Highlights one network column (-1 clears). */
   setFocus(layer: number): void;
@@ -110,21 +114,23 @@ export interface LatentField {
   ping(): void;
   /** A brighter signal and a soft burst from the centre. */
   celebrate(): void;
-  /** 0 = the name, 1 = the network and its scenes (driven by scroll). */
+  /** 0 = the name, 1 = the network and project scenes (driven by scroll). */
   setMorph(value: number): void;
+  /** 0 = full stage brightness, 1 = softened ambient backdrop behind lower sections. */
+  setAmbient(value: number): void;
   /** Asks `layout` again and glides the scenes to the new place. */
   relayout(): void;
   destroy(): void;
 }
 
-/** Network + one scene per pipeline layer. */
-export const SCENE_COUNT = 6;
+/** 6-layer network hub (0) + 8 living project sculptures (1..8). */
+export const SCENE_COUNT = 9;
 
 const FOV = (32 * Math.PI) / 180;
 const CAM_Z = 4.2;
 const GOVERNOR_WINDOW = 90;
 const GOVERNOR_LIMIT_MS = 22;
-const TRANSITION_S = 1.9;
+const TRANSITION_S = 1.3;
 const FIRE_S = 1.5;
 
 export function pickParticleCount(): number {
@@ -149,11 +155,6 @@ function pickCpuParticleCount(): number {
   return 4000;
 }
 
-function smoothstep(e0: number, e1: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-}
-
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -174,12 +175,12 @@ function alignTransform(align: string | undefined): string {
   }
 }
 
-const INTERACTIVE = 'a, button, input, label, textarea, select, [data-panel]';
+const INTERACTIVE = 'a, button, input, label, textarea, select, dialog, [popover], header, footer, #about, #contact, [data-panel]';
 /** Clicks on reading text scatter the points but do not move on. */
 const TEXTY = 'p, h2, h3, dl, li';
 
 export function createLatentField(config: LatentFieldConfig): LatentField {
-  const { canvas, reducedMotion, layers, tokens, layout, onFocus, onSelect, onAdvance, onIntro, onNameReady, onContextLost } =
+  const { canvas, reducedMotion, layers, layout, onFocus, onSelect, onAdvance, onIntro, onNameReady, onContextLost } =
     config;
   const labels = config.labels ?? [];
   const backend = pickBackend(canvas);
@@ -198,38 +199,22 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const { layerX } = built;
   const K = Math.min(layers.length, MAX_LAYERS);
 
-  // Scene 0 is the network; the rest build lazily (text needs fonts).
-  const shapes: (Shape | null)[] = [netShape, null, null, null, null, null];
-  let tokenOwner: Int16Array | null = null;
-  const sceneRand = mulberry32(77031);
+  const builders = [
+    buildRecommender,
+    buildCouncil,
+    buildNeoEval,
+    buildAgents,
+    buildFish,
+    buildPlatform,
+    buildAnibot,
+    buildHand,
+  ];
+  const shapes: (Shape | null)[] = Array.from({ length: SCENE_COUNT }, (_, idx) => (idx === 0 ? netShape : null));
   const ensureShape = (k: number): Shape => {
     const existing = shapes[k];
     if (existing) return existing;
-    let shape: Shape;
-    switch (k) {
-      case 1: {
-        const t = buildTokens(count, tokens, sceneRand);
-        tokenOwner = permuteArray(t.owner, perm, 1);
-        shape = permuteShape(t.shape, perm);
-        break;
-      }
-      case 2:
-        ensureShape(1);
-        // Built from the already-permuted owners, so it needs no permutation.
-        shape = buildClusters(count, tokens, tokenOwner ?? new Int16Array(count).fill(-1), sceneRand);
-        break;
-      case 3:
-        shape = permuteShape(buildFish(count, sceneRand), perm);
-        break;
-      case 4:
-        shape = permuteShape(buildBars(count, sceneRand), perm);
-        break;
-      case 5:
-        shape = permuteShape(buildFlow(count, sceneRand), perm);
-        break;
-      default:
-        shape = netShape;
-    }
+    const fn = builders[k - 1];
+    const shape = fn ? permuteShape(fn(count, mulberry32(77031 + k * 997)), perm) : netShape;
     shapes[k] = shape;
     return shape;
   };
@@ -282,6 +267,8 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const nameDelay = new Float32Array(count);
   let morph = hasName ? 0 : 1;
   let morphTarget = morph;
+  let ambient = 0;
+  let ambientTarget = 0;
   let introStarted = !hasName;
 
   const focus = new Float32Array(MAX_LAYERS);
@@ -379,13 +366,13 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     params.pointPx = pointPx;
     params.cx = lay.cx;
     params.cy = lay.cy;
-    // Letters read best with points about 2.5% of the font size.
+    // Letters read best with points proportional to font size; calm alpha on small phones
+    // so 6,000 additive points never over-saturate into glowing blobs.
     if (nameFontPx > 0) {
-      // Small names (phones) get fuller, tighter points so the letters read
-      // cleanly as crisp shapes rather than static.
-      const namePx = Math.max(nameFontPx * 0.025, 2.35) * dpr;
-      params.nameSize = Math.min(2.2, Math.max(0.6, namePx / pointPx));
-      params.nameAlpha = nameFontPx < 100 ? 1.18 : 1;
+      const mobileName = cssW < 640;
+      const namePx = (mobileName ? Math.max(nameFontPx * 0.026, 1.84) : Math.max(nameFontPx * 0.025, 2.25)) * dpr;
+      params.nameSize = Math.min(2.0, Math.max(0.55, namePx / pointPx));
+      params.nameAlpha = mobileName ? 1 : nameFontPx < 100 ? 0.96 : 1;
     }
   };
 
@@ -560,8 +547,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
   /** Network column under a client point, or -1. Uses last frame's projection. */
   const columnAt = (clientX: number, clientY: number): number => {
-    if (!settledNetwork() || elapsed < 1.6 || morph < 0.98) return -1;
+    if (!settledNetwork() || elapsed < 1.6 || morph < 0.98 || ambient > 0.35) return -1;
     const unitPx = (lay.height / 2) * cssH;
+    const colGap = K > 1 ? Math.abs(layerX[1] - layerX[0]) : LAYER_GAP;
     let nearest = -1;
     let nearestD = Infinity;
     for (let l = 0; l < K; l += 1) {
@@ -572,7 +560,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
         nearest = l;
       }
     }
-    return nearestD < unitPx * LAYER_GAP * 0.5 ? nearest : -1;
+    return nearestD < unitPx * colGap * 0.52 ? nearest : -1;
   };
 
   const schedule = () => {
@@ -585,26 +573,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
   const renderFrame = (now: number, singleShot = false, draw = true) => {
     if (destroyed) return;
+    const frameT0 = performance.now();
     const rawMs = last === 0 ? 16.67 : now - last;
     last = now;
-
-    if (!singleShot && !reducedMotion && rawMs < 250) {
-      govFrames += 1;
-      govSumMs += rawMs;
-      if (govFrames >= GOVERNOR_WINDOW) {
-        const meanMs = govSumMs / govFrames;
-        govFrames = 0;
-        govSumMs = 0;
-        if (meanMs > GOVERNOR_LIMIT_MS) {
-          if (!govHalved) {
-            govHalved = true;
-            activeCount = Math.max(1500, Math.floor(activeCount / 2));
-          } else {
-            frozen = true;
-          }
-        }
-      }
-    }
 
     // Physics uses a clamped step; timelines use wall time so the intro and
     // transitions still finish on a slow or throttled device.
@@ -628,6 +599,11 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     if (nameDirty && namePos && morph < 0.08) {
       buildName();
       nameDirty = false;
+    }
+    if (instant()) ambient = ambientTarget;
+    else {
+      ambient += (ambientTarget - ambient) * Math.min(1, 0.12 * steps);
+      if (Math.abs(ambientTarget - ambient) < 0.0005) ambient = ambientTarget;
     }
     const nameG = namePos ? 1 - smoothstep(0, 0.6, morph) : 0;
 
@@ -759,8 +735,8 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     const heatDecay = Math.pow(0.94, steps);
     const fade = reducedMotion ? 1 : smoothstep(0, 0.9, elapsed);
     const drift = clock * 0.6;
-    const aFlow = Boolean(A.flow);
-    const bFlow = Boolean(B.flow);
+    const aFlow = Boolean(A.anim);
+    const bFlow = Boolean(B.anim);
     const Apos = A.pos;
     const Bpos = B.pos;
     const still = instant();
@@ -946,7 +922,10 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
     // Labels follow their anchor in whichever of their scenes is showing,
     // clamped inside the canvas so narrow screens never clip edge labels.
-    const intro = (still ? 1 : smoothstep(1.1, 1.9, elapsed)) * (namePos ? smoothstep(0.8, 1, morph) : 1);
+    const intro =
+      (still ? 1 : smoothstep(1.1, 1.9, elapsed)) *
+      (namePos ? smoothstep(0.8, 1, morph) : 1) *
+      (1 - smoothstep(0.15, 0.55, ambient));
     const fadeA = moving ? 1 - smoothstep(0, 0.3, bl) : 1;
     const fadeB = moving ? smoothstep(0.7, 1, bl) : 0;
     for (let j = 0; j < labels.length; j += 1) {
@@ -1002,12 +981,32 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     }
 
     params.scale = scaleNow;
-    params.fade = fade;
+    params.fade = fade * (1 - 0.72 * ambient);
     params.wave = wave;
     params.gain = gain;
     params.ping = still ? 0 : Math.min(1, pingLevel);
     params.anyFocus = anyFocus;
     if (draw) renderer.draw(params, dynData, activeCount);
+
+    // Measure real CPU/draw time (plus extreme <15fps cadence) so 30Hz Low Power Mode never freezes.
+    if (!singleShot && !reducedMotion && rawMs < 250) {
+      const workMs = performance.now() - frameT0;
+      govFrames += 1;
+      govSumMs += Math.max(workMs, rawMs > 68 ? rawMs * 0.45 : 0);
+      if (govFrames >= GOVERNOR_WINDOW) {
+        const meanMs = govSumMs / govFrames;
+        govFrames = 0;
+        govSumMs = 0;
+        if (meanMs > GOVERNOR_LIMIT_MS) {
+          if (!govHalved) {
+            govHalved = true;
+            activeCount = Math.max(1500, Math.floor(activeCount / 2));
+          } else if (meanMs > 30) {
+            frozen = true;
+          }
+        }
+      }
+    }
   };
 
   // Canvas 2D runs as a two-task pipeline so no single task holds the main
@@ -1054,6 +1053,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
   /** A click or tap: scatter from the point, then open a column or move on. */
   const tapAt = (x: number, y: number, target: Element | null, isTouch = false) => {
+    if (ambient > 0.35) return;
     prebuild?.();
     if (!instant()) {
       const m = pointerToModel(x, y);
@@ -1171,17 +1171,22 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     io.observe(canvas);
   }
 
-  window.addEventListener('resize', resize, { passive: true });
-  window.addEventListener('scroll', syncRect, { passive: true });
-  window.addEventListener('pointermove', onPointerMove, { passive: true });
-  window.addEventListener('pointerdown', onPointerDown, { passive: true });
-  window.addEventListener('pointerup', onPointerUp, { passive: true });
-  document.addEventListener('pointerout', onPointerOut, { passive: true });
-  window.addEventListener('touchstart', onTouchStart, { passive: true });
-  window.addEventListener('touchmove', onTouchMove, { passive: true });
-  window.addEventListener('touchend', onTouchEnd, { passive: true });
-  document.addEventListener('visibilitychange', onVisibility);
-  canvas.addEventListener('webglcontextlost', onLost);
+  const unsubs: (() => void)[] = [];
+  const listen = (t: EventTarget, ev: string, fn: EventListenerOrEventListenerObject, passive = false) => {
+    t.addEventListener(ev, fn, passive ? { passive: true } : undefined);
+    unsubs.push(() => t.removeEventListener(ev, fn));
+  };
+  listen(window, 'resize', resize, true);
+  listen(window, 'scroll', syncRect, true);
+  listen(window, 'pointermove', onPointerMove as EventListener, true);
+  listen(window, 'pointerdown', onPointerDown as EventListener, true);
+  listen(window, 'pointerup', onPointerUp as EventListener, true);
+  listen(document, 'pointerout', onPointerOut as EventListener, true);
+  listen(window, 'touchstart', onTouchStart as EventListener, true);
+  listen(window, 'touchmove', onTouchMove as EventListener, true);
+  listen(window, 'touchend', onTouchEnd as EventListener, true);
+  listen(document, 'visibilitychange', onVisibility);
+  listen(canvas, 'webglcontextlost', onLost);
 
   // The other scenes are built one per idle slot once the visitor starts
   // moving towards the network (scroll or tap), or after a while: the intro
@@ -1306,6 +1311,13 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       if (instant()) renderFrame(performance.now(), true);
       else schedule();
     },
+    setAmbient(value: number) {
+      const next = Math.min(1, Math.max(0, value));
+      if (destroyed || next === ambientTarget) return;
+      ambientTarget = next;
+      if (instant()) renderFrame(performance.now(), true);
+      else schedule();
+    },
     destroy() {
       destroyed = true;
       if (raf) cancelAnimationFrame(raf);
@@ -1313,17 +1325,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       timers.forEach((id) => window.clearTimeout(id));
       ro?.disconnect();
       io?.disconnect();
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', syncRect);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
-      document.removeEventListener('pointerout', onPointerOut);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-      document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('webglcontextlost', onLost);
+      unsubs.forEach((fn) => fn());
       renderer.destroy();
     },
   };

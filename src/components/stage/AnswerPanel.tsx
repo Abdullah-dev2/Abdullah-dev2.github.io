@@ -5,11 +5,12 @@ import { MIN_SCORE, type AskResult } from '../../lib/ask';
 export interface AnswerPanelProps {
   result: AskResult;
   onOpenLayer: (layer: number) => void;
+  onOpenStudy?: (slug: string) => void;
   onAsk: (question: string) => void;
 }
 
 /** The retrieved answer, its links and how it was matched. */
-export function AnswerPanel({ result, onOpenLayer, onAsk }: AnswerPanelProps) {
+export function AnswerPanel({ result, onOpenLayer, onOpenStudy, onAsk }: AnswerPanelProps) {
   const { entry, score, runnerUp, query } = result;
 
   return (
@@ -25,18 +26,27 @@ export function AnswerPanel({ result, onOpenLayer, onAsk }: AnswerPanelProps) {
         <>
           <p className="mt-3 text-base leading-relaxed text-fg">{entry.answer}</p>
           <ul className="mt-4 flex flex-wrap gap-2">
-            {entry.links.map((link) => (
-              <li key={link.href + link.label}>
-                <a
-                  href={link.href}
-                  {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-4 text-sm text-fg transition-colors hover:border-fg"
-                >
-                  {link.label}
-                  {link.external ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> : null}
-                </a>
-              </li>
-            ))}
+            {entry.links.map((link) => {
+              const studyMatch = !link.external ? link.href.match(/^\/work\/([^/]+)\/?$/) : null;
+              return (
+                <li key={link.href + link.label}>
+                  <a
+                    href={link.href}
+                    {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    onClick={(e) => {
+                      if (!studyMatch || !onOpenStudy) return;
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      onOpenStudy(studyMatch[1]);
+                    }}
+                    className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-4 text-sm text-fg transition-colors hover:border-fg"
+                  >
+                    {link.label}
+                    {link.external ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+                  </a>
+                </li>
+              );
+            })}
             {entry.layer !== undefined ? (
               <li>
                 <button

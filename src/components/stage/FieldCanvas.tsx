@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { CONCEPTS, DATA_TOKENS } from '../../data/explore';
 import { PIPELINE_LAYERS } from '../../data/layers';
 import type { LatentField, LatentLayout, NameLine, SceneLabel } from '../../lib/latentField';
 import { prefersReducedMotion } from '../../lib/motion';
+
+export type StageMode = 'cockpit' | 'ambient';
 
 export interface FieldHandle {
   setScene(scene: number): void;
   setFocus(layer: number): void;
   setMorph(value: number): void;
+  setAmbient(value: number): void;
   relayout(): void;
   fire(): void;
   celebrate(): void;
@@ -15,49 +17,48 @@ export interface FieldHandle {
 
 export interface FieldCanvasProps {
   handleRef: RefObject<FieldHandle | null>;
-  /** A layer's panel covers the lower half of a phone screen. */
-  panelOpen: boolean;
-  /** Measures the DOM name the particles first assemble into. */
+  mode: StageMode;
+  /** Measures the DOM name in un-scrolled hero viewport coordinates. */
   measureName: (canvas: HTMLCanvasElement) => NameLine[] | null;
-  /** The particle name is built (true) or could not be (false). */
   onNameReady: (built: boolean, count: number) => void;
-  /** Intro progress 0..1 (the particles condensing into the name). */
   onIntro: (progress: number) => void;
   onSelect: (layer: number) => void;
-  /** Clicked anywhere else on the particles: go to the next scene. */
   onAdvance: () => void;
   onHover: (layer: number) => void;
   onFallback: () => void;
 }
 
-/** Where the network and its scenes sit inside the pinned stage. */
-export function stageLayout(w: number, h: number, panelOpen = false): LatentLayout {
-  const aspect = w / h;
+/**
+ * Places the 3D particle stage inside the persistent fixed viewport canvas:
+ * - Desktop cockpit: upper-right stage beside the left project rail and above the bottom inspector dock.
+ * - Mobile cockpit: centered in the open particle window between the top filter strip and bottom swipe deck.
+ * - Ambient (About & Contact): wide, centered neural constellation behind translucent Bento cards.
+ */
+export function stageLayout(w: number, h: number, mode: StageMode = 'cockpit'): LatentLayout {
+  const aspect = w / Math.max(1, h);
+  if (mode === 'ambient') {
+    return {
+      cx: w >= 1024 ? 0.3 : 0,
+      cy: -0.04,
+      height: Math.min(1.38, (w >= 1024 ? 0.72 : 1.02) * aspect),
+    };
+  }
   if (w >= 1024) {
-    // The copy column sits on the left, the network on the right.
-    return { cx: 0.3, cy: -0.02, height: Math.min(1.28, 0.66 * aspect) };
+    return {
+      cx: 0.28,
+      cy: 0.08,
+      height: Math.min(1.02, 0.52 * aspect),
+    };
   }
-  if (panelOpen) {
-    // Showcase the active layer scene cleanly above the bottom card panel.
-    const cardEst = Math.min(h * 0.56, w < 640 ? 355 : 370);
-    const topPad = 14;
-    const gap = 14;
-    const boxH = Math.max(150, h - cardEst - topPad - gap);
-    const midY = topPad + boxH / 2;
-    const cy = 1 - (2 * midY) / h;
-    const hVert = (boxH / h) * 1.65;
-    const hHoriz = aspect * 1.16;
-    return { cx: 0, cy, height: Math.min(1.15, hVert, hHoriz) };
-  }
-  // Network overview: center cleanly in the open band between intro copy and wrapped chips.
-  const topPad = w < 640 ? 178 : 205;
-  const botPad = w < 640 ? 116 : 96;
-  const boxH = Math.max(140, h - topPad - botPad);
-  const midY = topPad + boxH / 2;
-  const cy = 1 - (2 * midY) / h;
-  const hVert = (boxH / h) * 1.72;
-  const hHoriz = aspect * 1.18;
-  return { cx: 0, cy, height: Math.min(1.2, hVert, hHoriz) };
+  // Mobile/tablet cockpit: generous open particle band between compact top strip (~62px) and bottom card (~236px).
+  const topReserve = w < 640 ? 64 : 76;
+  const botReserve = w < 640 ? 236 : 230;
+  const boxH = Math.max(190, h - topReserve - botReserve);
+  const midY = topReserve + boxH / 2;
+  const cy = 1 - (2 * midY) / Math.max(1, h);
+  const hVert = (boxH / Math.max(1, h)) * 1.62;
+  const hHoriz = aspect * 1.12;
+  return { cx: 0, cy, height: Math.min(1.06, hVert, hHoriz) };
 }
 
 interface LabelDef {
@@ -77,58 +78,52 @@ const LABELS: LabelDef[] = [
     anchor: `layer-${i}`,
     layer: i,
     tone: 'index',
+    content: layer.index,
+  })),
+  // Scene 1: GoCare Recommender
+  { key: 'rec-in', scenes: [1], anchor: 'recIn', align: 'above', tone: 'chip', content: 'AR + EN queries' },
+  { key: 'rec-out', scenes: [1], anchor: 'recOut', align: 'above', tone: 'accent', content: '4.6 ms · 214 req/s' },
+  {
+    key: 'rec-twin',
+    scenes: [1],
+    anchor: 'recTwin',
+    align: 'above',
+    tone: 'chip',
     content: (
       <>
-        {layer.index}
-        <span className="hidden text-fg-3 lg:inline">{layer.name}</span>
+        serum <span className="text-fg-3">/</span> <span lang="ar">سيروم</span>
       </>
     ),
-  })),
-  ...CONCEPTS.map<LabelDef>((c, k) => ({
-    key: `cluster-${k}`,
+  },
+  { key: 'rec-core', scenes: [1], anchor: 'recCore', align: 'below', tone: 'quiet', content: 'FastAPI + gRPC split' },
+  // Scene 2: LLM Council
+  { key: 'council-ring', scenes: [2], anchor: 'councilRing', align: 'above', tone: 'chip', content: 'peer ranking ring' },
+  {
+    key: 'chairman-core',
     scenes: [2],
-    anchor: `cluster-${k}`,
-    align: k % 2 === 1 ? 'below' : 'above',
-    tone: 'chip',
-    content: (
-      <>
-        {c.en} <span className="text-fg-3">/</span> <span lang="ar">{c.ar}</span>
-      </>
-    ),
-  })),
-  { key: 'box', scenes: [3], anchor: 'box', align: 'left-top', tone: 'live', content: 'YOLO: fish found' },
-  { key: 'lesion', scenes: [3], anchor: 'lesion', align: 'below', tone: 'accent', content: 'U-Net mask: infected tissue' },
-  { key: 'bar-0', scenes: [4], anchor: 'bar-0', align: 'above', tone: 'quiet', content: 'full council' },
-  { key: 'bar-1', scenes: [4], anchor: 'bar-1', align: 'above', tone: 'accent', content: 'one model' },
-  { key: 'bar-2', scenes: [4], anchor: 'bar-2', align: 'above', tone: 'quiet', content: '479' },
-  { key: 'bar-3', scenes: [4], anchor: 'bar-3', align: 'above', tone: 'accent', content: '~2,000' },
-  {
-    key: 'group-a',
-    scenes: [4],
-    anchor: 'group-a',
-    tone: 'chip',
-    content: (
-      <>
-        LLM cost<span className="hidden sm:inline"> per answer</span>
-      </>
-    ),
-  },
-  { key: 'group-b', scenes: [4], anchor: 'group-b', tone: 'chip', content: 'automated tests' },
-  { key: 'in', scenes: [5], anchor: 'in', align: 'center', tone: 'chip', content: 'requests in' },
-  {
-    key: 'out',
-    scenes: [5],
-    anchor: 'out',
-    align: 'center',
+    anchor: 'chairmanCore',
+    align: 'below',
     tone: 'accent',
-    content: (
-      <>
-        answers out<span className="hidden sm:inline">, 4.6 ms median</span>
-        <span className="sm:hidden"> · 4.6 ms</span>
-      </>
-    ),
+    content: 'chairman verdict · 3.6–4.1× lower cost',
   },
-  { key: 'service', scenes: [5], anchor: 'service', tone: 'chip', content: 'FastAPI + gRPC in Docker' },
+  // Scene 3: NEO Arabic Eval
+  { key: 'neo-top', scenes: [3], anchor: 'neoTop', align: 'above', tone: 'accent', content: '18 Saudi-dialect slices' },
+  { key: 'neo-bot', scenes: [3], anchor: 'neoBot', align: 'below', tone: 'chip', content: 'Arabic MMLU · XNLI · pass@1' },
+  // Scene 4: GoCare AI Agents
+  { key: 'agent-scan', scenes: [4], anchor: 'agentScan', align: 'above', tone: 'live', content: 'photo audit 0–100' },
+  { key: 'agent-triad', scenes: [4], anchor: 'agentTriad', align: 'below', tone: 'chip', content: 'price · image · aftercare' },
+  // Scene 5: SeaZera
+  { key: 'fish-box', scenes: [5], anchor: 'box', align: 'left-top', tone: 'live', content: 'YOLO · 93.6% mAP@0.5' },
+  { key: 'fish-lesion', scenes: [5], anchor: 'lesion', align: 'below', tone: 'accent', content: 'U-Net lesion mask · 0.858 Dice' },
+  // Scene 6: Adwat AI Platform
+  { key: 'plat-top', scenes: [6], anchor: 'platTop', align: 'above', tone: 'chip', content: 'product registry & releases' },
+  { key: 'plat-bot', scenes: [6], anchor: 'platBot', align: 'below', tone: 'accent', content: 'React 19 · RTL · 795 tests' },
+  // Scene 7: AniBot
+  { key: 'ani-top', scenes: [7], anchor: 'aniTop', align: 'above', tone: 'chip', content: 'mood → LangGraph agent' },
+  { key: 'ani-bot', scenes: [7], anchor: 'aniBot', align: 'below', tone: 'accent', content: 'live anime picks + fallback' },
+  // Scene 8: Hand Gesture YOLOv5
+  { key: 'hand-top', scenes: [8], anchor: 'handTop', align: 'above', tone: 'live', content: 'YOLOv5 · live gesture box' },
+  { key: 'hand-bot', scenes: [8], anchor: 'handBot', align: 'below', tone: 'chip', content: '10 desktop controls' },
 ];
 
 const TONES: Record<NonNullable<LabelDef['tone']>, string> = {
@@ -139,14 +134,9 @@ const TONES: Record<NonNullable<LabelDef['tone']>, string> = {
   live: 'bg-live text-bg',
 };
 
-/**
- * The particle canvas and its scene labels. The engine is lazy-loaded after
- * first paint and draws with WebGL, or Canvas 2D where WebGL is missing; only
- * a failure hands over to the SVG fallback and the DOM name.
- */
 export function FieldCanvas({
   handleRef,
-  panelOpen,
+  mode,
   measureName,
   onNameReady,
   onIntro,
@@ -160,20 +150,19 @@ export function FieldCanvas({
   const [ready, setReady] = useState(false);
   const callbacks = useRef({ measureName, onNameReady, onIntro, onSelect, onAdvance, onHover, onFallback });
   callbacks.current = { measureName, onNameReady, onIntro, onSelect, onAdvance, onHover, onFallback };
-  const panelOpenRef = useRef(panelOpen);
+  const modeRef = useRef<StageMode>(mode);
 
   useEffect(() => {
-    if (panelOpenRef.current === panelOpen) return;
-    panelOpenRef.current = panelOpen;
+    if (modeRef.current === mode) return;
+    modeRef.current = mode;
     handleRef.current?.relayout();
-  }, [panelOpen, handleRef]);
+  }, [mode, handleRef]);
 
   useEffect(() => {
     let cancelled = false;
     let field: LatentField | null = null;
     let idle: number | null = null;
 
-    // Fetch the engine straight away; build it once the main thread is free.
     const engine = import('../../lib/latentField');
     engine.catch(() => undefined);
 
@@ -191,9 +180,8 @@ export function FieldCanvas({
           canvas,
           reducedMotion: prefersReducedMotion(),
           layers: PIPELINE_LAYERS,
-          tokens: DATA_TOKENS,
           labels,
-          layout: (w, h) => stageLayout(w, h, panelOpenRef.current),
+          layout: (w, h) => stageLayout(w, h, modeRef.current),
           name: () => callbacks.current.measureName(canvas),
           onNameReady: (built) => callbacks.current.onNameReady(built, created.count),
           onIntro: (p) => callbacks.current.onIntro(p),
@@ -232,7 +220,15 @@ export function FieldCanvas({
   }, [handleRef]);
 
   return (
-    <div data-testid="network-webgl" className="absolute inset-0">
+    <div
+      data-testid="network-webgl"
+      data-print-hide="true"
+      className="pointer-events-none fixed inset-x-0 bottom-0 top-14 z-0 overflow-hidden sm:top-16"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_55%_at_68%_44%,rgba(255,106,43,0.065),transparent_72%)]"
+      />
       <canvas
         ref={canvasRef}
         aria-hidden="true"

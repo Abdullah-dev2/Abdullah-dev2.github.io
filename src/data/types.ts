@@ -1,6 +1,8 @@
 export type Source = 'resume' | 'portfolio' | 'repo' | 'owner';
 
-export type LayerId = 'data' | 'embeddings' | 'models' | 'evaluation' | 'production';
+export type LayerId = 'data' | 'embeddings' | 'models' | 'agents' | 'evaluation' | 'production';
+
+export type FilterValue = 'all' | LayerId;
 
 export interface Metric {
   display: string;

@@ -19,6 +19,7 @@
   --color-layer-data: rgb(143 173 219);
   --color-layer-embeddings: rgb(143 204 163);
   --color-layer-models: rgb(240 232 217);
+  --color-layer-agents: rgb(196 167 231);
   --color-layer-evaluation: rgb(247 201 128);
   --color-layer-production: rgb(255 117 56);
 }
@@ -305,7 +306,7 @@
   }
 }
 
-/* ------------------------------------------------------------ hero stage */
+/* ------------------------------------------------------------ showcase & drawers */
 
 /* Server-rendered fallback network: only shown when JavaScript never runs. */
 .js .nojs-only {
@@ -313,85 +314,70 @@
 }
 
 /*
- * The first screen is pinned while the page scrolls through it: --p (0..1,
- * set from JS) cross-fades the hero copy into the network copy as the
- * particles fly from the name into the network. Without JS it is plain flow.
+ * Unified sticky showcase (#top + #work): with JS, one sticky viewport pins
+ * while scrolling steps smoothly from Hero Name -> 6-Layer Network -> 8 Projects,
+ * eliminating mid-scroll DOM/particle collisions. Without JS it stacks normally.
  */
-#top {
+.showcase-pin {
   --bar: calc(3.5rem + 1px);
-  --run: 85svh;
+  --run: 275svh;
 }
 @media (min-width: 640px) {
-  #top {
+  .showcase-pin {
     --bar: calc(4rem + 1px);
   }
 }
 @media (min-width: 1024px) {
-  #top {
-    --run: 110svh;
+  .showcase-pin {
+    --run: 310svh;
   }
 }
 
-.hero-pin-inner {
-  position: relative;
-}
-.hero-canvas {
-  display: none;
-}
-.hero-layer {
-  min-height: calc(100svh - var(--bar));
-  min-height: calc(100dvh - var(--bar));
-}
-
-.js .hero-pin {
+.js .showcase-pin {
   height: calc(100svh - var(--bar) + var(--run));
   height: calc(100dvh - var(--bar) + var(--run));
 }
-.js .hero-pin-inner {
+.js .showcase-pin-inner {
   position: sticky;
   top: var(--bar);
   height: calc(100svh - var(--bar));
   height: calc(100dvh - var(--bar));
   overflow: hidden;
 }
-.js .hero-canvas {
-  display: block;
+.js .showcase-layer {
   position: absolute;
   inset: 0;
-}
-.js .hero-layer,
-.js .net-layer {
-  position: absolute;
-  inset: 0;
-}
-.js .hero-layer {
   min-height: 0;
-  opacity: calc(1 - clamp(0, (var(--p, 0) - 0.03) * 4.5, 1));
 }
-.js .net-layer {
-  opacity: clamp(0, (var(--p, 0) - 0.36) * 5, 1);
+.js .showcase-hero {
+  opacity: calc(1 - clamp(0, (var(--sp, 0) - 0.02) * 8, 1));
 }
-.js .net-glow {
-  opacity: clamp(0, (var(--p, 0) - 0.25) * 3, 1);
+.js .showcase-work {
+  opacity: clamp(0, (var(--sp, 0) - 0.15) * 14, 1);
 }
+.js .showcase-pin[data-view="hero"] .showcase-work,
+.js .showcase-pin[data-view="work"] .showcase-hero,
+.js .showcase-pin[data-view="between"] .showcase-hero,
+.js .showcase-pin[data-view="between"] .showcase-work {
+  pointer-events: none;
+}
+
+/* On mobile with JS, show only the active card cleanly (without JS all stack normally). */
+.js [data-deck-card][data-active="false"] {
+  display: none;
+}
+
 @media (max-height: 620px) and (max-width: 639px) {
   .hero-hint,
   .hero-scroll-mobile {
     display: none;
   }
 }
-.js #top[data-stage="hero"] .net-layer,
-.js #top[data-stage="net"] .hero-layer,
-.js #top[data-stage="between"] .net-layer,
-.js #top[data-stage="between"] .hero-layer {
-  pointer-events: none;
-}
 
 /*
  * With JS the particles draw the name from the first frame. The real text
  * stays in the page (search, screen readers, copy and paste, the particles'
- * own measurements) and only shows when nothing can draw it: the engine
- * failed or is too slow to arrive (without WebGL it draws with Canvas 2D).
+ * own measurements) and only shows when nothing can draw it.
  */
 .js .hero-name-line {
   opacity: 0;
@@ -436,14 +422,28 @@
   }
 }
 
-/* Ask sheet */
-.ask-dialog::backdrop {
-  background: rgba(11, 11, 10, 0.55);
-  backdrop-filter: blur(2px);
+/* Ask sheet & slide-over project spec drawer */
+.ask-dialog::backdrop,
+.spec-drawer::backdrop {
+  background: rgba(11, 11, 10, 0.62);
+  backdrop-filter: blur(3px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .ask-dialog[open] {
     animation: panel-in 360ms var(--ease-out) both;
+  }
+  .spec-drawer[open] {
+    animation: drawer-in 320ms var(--ease-out) both;
+  }
+}
+@keyframes drawer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

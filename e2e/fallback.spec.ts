@@ -40,8 +40,7 @@ test.describe('WebGL-off, engine-failure and JavaScript-disabled fallbacks', () 
       expect(inked).toBeGreaterThan(500);
 
       await page.evaluate(() => {
-        const top = document.getElementById('top')!;
-        window.scrollTo({ top: top.offsetTop + top.offsetHeight - window.innerHeight * 0.9, behavior: 'instant' });
+        window.scrollTo({ top: Math.round(window.innerHeight * 0.85), behavior: 'instant' });
       });
       await expect(top).toHaveAttribute('data-stage', 'net');
       await expect(page.getByTestId('pipeline-svg')).toBeHidden();
@@ -64,8 +63,7 @@ test.describe('WebGL-off, engine-failure and JavaScript-disabled fallbacks', () 
       .toBe(1);
 
     await page.evaluate(() => {
-      const top = document.getElementById('top')!;
-      window.scrollTo({ top: top.offsetTop + top.offsetHeight - window.innerHeight * 0.9, behavior: 'instant' });
+      window.scrollTo({ top: Math.round(window.innerHeight * 0.85), behavior: 'instant' });
     });
     await expect(top).toHaveAttribute('data-stage', 'net');
     const svgPanel = page.getByTestId('pipeline-svg');

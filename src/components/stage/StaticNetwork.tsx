@@ -1,13 +1,18 @@
 import { PIPELINE_LAYERS } from '../../data/layers';
 
 export interface StaticNetworkProps {
-  /** Highlighted layer (0..4), or -1. */
+  /** Highlighted layer (0..5), or -1. */
   activeLayer: number;
 }
 
-const COL_X = [60, 175, 290, 405, 520];
 const VIEW_W = 580;
 const VIEW_H = 240;
+const PAD_X = 52;
+const COL_X = PIPELINE_LAYERS.map((_, l) =>
+  PIPELINE_LAYERS.length <= 1
+    ? VIEW_W / 2
+    : Math.round(PAD_X + (l / (PIPELINE_LAYERS.length - 1)) * (VIEW_W - PAD_X * 2)),
+);
 
 const COLUMNS = PIPELINE_LAYERS.map((layer, l) => {
   const n = layer.nodes;
@@ -33,7 +38,7 @@ export function StaticNetwork({ activeLayer }: StaticNetworkProps) {
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         role="img"
-        aria-label="Five-layer network: Data, Embeddings, Models, Evaluation, Production"
+        aria-label={`Six-layer network: ${PIPELINE_LAYERS.map((l) => l.name).join(', ')}`}
         className="h-full max-h-[420px] w-full"
       >
         <g>

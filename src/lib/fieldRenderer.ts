@@ -90,83 +90,35 @@ export function createRenderer(
   return create2DRenderer(backend.ctx, canvas, meta, count, sizeBoost);
 }
 
-const VERT = `
-attribute vec4 aDyn;
-attribute vec3 aMix;
-attribute vec4 aColA;
-attribute vec4 aColB;
-attribute vec3 aMeta;
-uniform mat3 uRot;
-uniform float uScale;
-uniform float uCamZ;
-uniform float uF;
-uniform float uAspect;
-uniform vec2 uOffset;
-uniform float uPointPx;
-uniform float uFade;
-uniform float uWave;
-uniform float uGain;
-uniform float uPing;
-uniform float uFocus[${MAX_LAYERS}];
-uniform float uAnyFocus;
-uniform float uNetA;
-uniform float uNetB;
-uniform vec4 uNameCol;
-uniform float uNameSize;
-uniform float uNameAlpha;
-varying vec3 vColor;
-varying float vAlpha;
-void main() {
-  vec3 p = uRot * (aDyn.xyz * uScale);
-  float zc = max(uCamZ - p.z, 0.1);
-  vec2 xy = vec2(p.x * uF / uAspect, p.y * uF) + uOffset * zc;
-  gl_Position = vec4(xy, 0.0, zc);
-  float persp = uCamZ / zc;
-  float heat = aDyn.w;
-  float formed = aMix.x;
-  float t = aMix.y;
-  float named = aMix.z;
-  vec4 col = mix(mix(aColA, aColB, t), uNameCol, named);
-  float net = mix(uNetA, uNetB, t) * (1.0 - named);
-
-  // aMeta.x: layer id (nodes 0..5), 10 + source layer (edges), ${HALO_ID} (halo)
-  // aMeta.y: 1 for nodes; aMeta.z: position along the network (for the pulse)
-  int id = int(aMeta.x + 0.5);
-  bool isHalo = id >= ${HALO_ID};
-  float focus = 0.0;
-  for (int i = 0; i < ${MAX_LAYERS}; i++) {
-    if (id < 10 && i == id) focus = uFocus[i];
-    if (id >= 10 && id < ${HALO_ID} && (i == id - 10 || i == id - 9)) focus = max(focus, uFocus[i] * 0.8);
-  }
-  focus *= net;
-  float pulse = isHalo ? 0.0 : exp(-pow((aMeta.z - uWave) * 2.4, 2.0)) * formed * net * uGain;
-  float ping = (id == 0 ? uPing : (id == 10 ? uPing * 0.45 : 0.0)) * net;
-  float node = aMeta.y * net;
-  float dim = 1.0 - uAnyFocus * net * 0.6 * (1.0 - focus);
-
-  gl_PointSize = uPointPx * persp * col.w * mix(1.0, uNameSize, named) * (1.0 + heat * 0.8 + focus * 0.32 + ping * 0.5 + pulse * (0.5 + node * 0.5));
-  vec3 base = mix(vec3(0.4, 0.39, 0.37), col.rgb, formed) * (0.86 + focus * 0.46 + ping * 0.7);
-  vec3 lit = mix(base, vec3(1.0, 0.55, 0.28), min(1.0, pulse * 0.85));
-  vec3 hot = mix(vec3(1.0, 0.38, 0.12), vec3(1.0, 0.88, 0.7), heat * heat);
-  vColor = mix(lit, hot, smoothstep(0.1, 0.85, heat));
-  float depthFade = clamp(1.25 - (zc - uCamZ) * 0.35, 0.2, 1.0);
-  float a = mix(0.27, 0.45 - node * 0.08, formed) * (1.0 + min(1.6, pulse) * 0.9 + ping * 0.8);
-  vAlpha = uFade * dim * depthFade * a * mix(1.0, uNameAlpha, named);
+const VERT = `attribute vec4 aDyn,aColA,aColB;attribute vec3 aMix,aMeta;
+uniform mat3 uRot;uniform vec2 uOffset;uniform vec4 uNameCol;
+uniform float uScale,uCamZ,uF,uAspect,uPointPx,uFade,uWave,uGain,uPing,uFocus[${MAX_LAYERS}],uAnyFocus,uNetA,uNetB,uNameSize,uNameAlpha;
+varying vec3 vColor;varying float vAlpha;
+void main(){
+vec3 p=uRot*(aDyn.xyz*uScale);float zc=max(uCamZ-p.z,.1);
+gl_Position=vec4(vec2(p.x*uF/uAspect,p.y*uF)+uOffset*zc,0.,zc);
+float heat=aDyn.w,formed=aMix.x,t=aMix.y,named=aMix.z;
+vec4 col=mix(mix(aColA,aColB,t),uNameCol,named);
+float net=mix(uNetA,uNetB,t)*(1.-named),focus=0.;
+int id=int(aMeta.x+.5);
+for(int i=0;i<${MAX_LAYERS};i++){
+if(id<10&&i==id)focus=uFocus[i];
+if(id>=10&&id<${HALO_ID}&&(i==id-10||i==id-9))focus=max(focus,uFocus[i]*.8);
 }
-`;
+focus*=net;
+float pulse=id>=${HALO_ID}?0.:exp(-pow((aMeta.z-uWave)*2.4,2.))*formed*net*uGain;
+float ping=(id==0?uPing:(id==10?uPing*.45:0.))*net,node=aMeta.y*net;
+float dim=1.-uAnyFocus*net*.6*(1.-focus);
+gl_PointSize=uPointPx*(uCamZ/zc)*col.w*mix(1.,uNameSize,named)*(1.+heat*.8+focus*.32+ping*.5+pulse*(.5+node*.5));
+vec3 base=mix(vec3(.4,.39,.37),col.rgb,formed)*(.86+focus*.46+ping*.7);
+vec3 lit=mix(base,vec3(1.,.55,.28),min(1.,pulse*.85));
+vColor=mix(lit,mix(vec3(1.,.38,.12),vec3(1.,.88,.7),heat*heat),smoothstep(.1,.85,heat));
+float a=mix(.27,.45-node*.08,formed)*(1.+min(1.6,pulse)*.9+ping*.8);
+vAlpha=uFade*dim*clamp(1.25-(zc-uCamZ)*.35,.2,1.)*a*mix(1.,uNameAlpha,named);
+}`;
 
-const FRAG = `
-precision mediump float;
-varying vec3 vColor;
-varying float vAlpha;
-void main() {
-  vec2 c = gl_PointCoord - 0.5;
-  float d = length(c);
-  float a = smoothstep(0.5, 0.05, d) * vAlpha;
-  if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor * a, a);
-}
-`;
+const FRAG = `precision mediump float;varying vec3 vColor;varying float vAlpha;
+void main(){float a=smoothstep(.5,.05,length(gl_PointCoord-.5))*vAlpha;if(a<.004)discard;gl_FragColor=vec4(vColor*a,a);}`;
 
 function compile(gl: WebGLRenderingContext, type: number, src: string): WebGLShader {
   const shader = gl.createShader(type);
@@ -199,57 +151,29 @@ function createGLRenderer(
   }
   gl.useProgram(program);
 
-  const metaBuf = gl.createBuffer();
-  const colABuf = gl.createBuffer();
-  const colBBuf = gl.createBuffer();
-  const dynBuf = gl.createBuffer();
+  const mkBuf = (dataOrBytes: Float32Array | number, usage: number, attrs: [string, number, number, number][]) => {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, dataOrBytes as number, usage);
+    for (const [name, sz, stride, off] of attrs) {
+      const loc = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, stride, off);
+    }
+    return buf;
+  };
+  const metaBuf = mkBuf(meta, gl.STATIC_DRAW, [['aMeta', 3, 12, 0]]);
+  const colABuf = mkBuf(count * 16, gl.DYNAMIC_DRAW, [['aColA', 4, 16, 0]]);
+  const colBBuf = mkBuf(count * 16, gl.DYNAMIC_DRAW, [['aColB', 4, 16, 0]]);
+  const dynBuf = mkBuf(count * 28, gl.DYNAMIC_DRAW, [['aDyn', 4, 28, 0], ['aMix', 3, 28, 16]]);
 
-  gl.bindBuffer(gl.ARRAY_BUFFER, metaBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, meta, gl.STATIC_DRAW);
-  const aMeta = gl.getAttribLocation(program, 'aMeta');
-  gl.enableVertexAttribArray(aMeta);
-  gl.vertexAttribPointer(aMeta, 3, gl.FLOAT, false, 12, 0);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, colABuf);
-  gl.bufferData(gl.ARRAY_BUFFER, count * 16, gl.DYNAMIC_DRAW);
-  const aColA = gl.getAttribLocation(program, 'aColA');
-  gl.enableVertexAttribArray(aColA);
-  gl.vertexAttribPointer(aColA, 4, gl.FLOAT, false, 16, 0);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, colBBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, count * 16, gl.DYNAMIC_DRAW);
-  const aColB = gl.getAttribLocation(program, 'aColB');
-  gl.enableVertexAttribArray(aColB);
-  gl.vertexAttribPointer(aColB, 4, gl.FLOAT, false, 16, 0);
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
-  gl.bufferData(gl.ARRAY_BUFFER, count * 28, gl.DYNAMIC_DRAW);
-  const aDyn = gl.getAttribLocation(program, 'aDyn');
-  const aMix = gl.getAttribLocation(program, 'aMix');
-  gl.enableVertexAttribArray(aDyn);
-  gl.vertexAttribPointer(aDyn, 4, gl.FLOAT, false, 28, 0);
-  gl.enableVertexAttribArray(aMix);
-  gl.vertexAttribPointer(aMix, 3, gl.FLOAT, false, 28, 16);
-
+  const loc = (n: string) => gl.getUniformLocation(program, n);
   const u = {
-    rot: gl.getUniformLocation(program, 'uRot'),
-    scale: gl.getUniformLocation(program, 'uScale'),
-    camZ: gl.getUniformLocation(program, 'uCamZ'),
-    f: gl.getUniformLocation(program, 'uF'),
-    aspect: gl.getUniformLocation(program, 'uAspect'),
-    offset: gl.getUniformLocation(program, 'uOffset'),
-    pointPx: gl.getUniformLocation(program, 'uPointPx'),
-    fade: gl.getUniformLocation(program, 'uFade'),
-    wave: gl.getUniformLocation(program, 'uWave'),
-    gain: gl.getUniformLocation(program, 'uGain'),
-    ping: gl.getUniformLocation(program, 'uPing'),
-    focus: gl.getUniformLocation(program, 'uFocus'),
-    anyFocus: gl.getUniformLocation(program, 'uAnyFocus'),
-    netA: gl.getUniformLocation(program, 'uNetA'),
-    netB: gl.getUniformLocation(program, 'uNetB'),
-    nameCol: gl.getUniformLocation(program, 'uNameCol'),
-    nameSize: gl.getUniformLocation(program, 'uNameSize'),
-    nameAlpha: gl.getUniformLocation(program, 'uNameAlpha'),
+    rot: loc('uRot'), scale: loc('uScale'), camZ: loc('uCamZ'), f: loc('uF'),
+    aspect: loc('uAspect'), offset: loc('uOffset'), pointPx: loc('uPointPx'),
+    fade: loc('uFade'), wave: loc('uWave'), gain: loc('uGain'), ping: loc('uPing'),
+    focus: loc('uFocus'), anyFocus: loc('uAnyFocus'), netA: loc('uNetA'), netB: loc('uNetB'),
+    nameCol: loc('uNameCol'), nameSize: loc('uNameSize'), nameAlpha: loc('uNameAlpha'),
   };
 
   gl.disable(gl.DEPTH_TEST);
@@ -277,33 +201,31 @@ function createGLRenderer(
       gl.viewport(0, 0, w, h);
     },
     draw(p, dyn, n) {
+      const u1 = (l: WebGLUniformLocation | null, v: number) => gl.uniform1f(l, v);
       gl.uniformMatrix3fv(u.rot, false, p.rot);
-      gl.uniform1f(u.scale, p.scale);
-      gl.uniform1f(u.camZ, p.camZ);
-      gl.uniform1f(u.f, p.f);
-      gl.uniform1f(u.aspect, p.aspect);
+      u1(u.scale, p.scale);
+      u1(u.camZ, p.camZ);
+      u1(u.f, p.f);
+      u1(u.aspect, p.aspect);
       gl.uniform2f(u.offset, p.cx, p.cy);
-      gl.uniform1f(u.pointPx, p.pointPx);
-      gl.uniform1f(u.fade, p.fade);
-      gl.uniform1f(u.wave, p.wave);
-      gl.uniform1f(u.gain, p.gain);
-      gl.uniform1f(u.ping, p.ping);
+      u1(u.pointPx, p.pointPx);
+      u1(u.fade, p.fade);
+      u1(u.wave, p.wave);
+      u1(u.gain, p.gain);
+      u1(u.ping, p.ping);
       gl.uniform1fv(u.focus, p.focus);
-      gl.uniform1f(u.anyFocus, p.anyFocus);
-      gl.uniform1f(u.netA, p.netA);
-      gl.uniform1f(u.netB, p.netB);
-      gl.uniform1f(u.nameSize, p.nameSize);
-      gl.uniform1f(u.nameAlpha, p.nameAlpha);
+      u1(u.anyFocus, p.anyFocus);
+      u1(u.netA, p.netA);
+      u1(u.netB, p.netB);
+      u1(u.nameSize, p.nameSize);
+      u1(u.nameAlpha, p.nameAlpha);
       gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, dyn.subarray(0, n * 7));
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.POINTS, 0, n);
     },
     destroy() {
-      gl.deleteBuffer(metaBuf);
-      gl.deleteBuffer(colABuf);
-      gl.deleteBuffer(colBBuf);
-      gl.deleteBuffer(dynBuf);
+      [metaBuf, colABuf, colBBuf, dynBuf].forEach((b) => gl.deleteBuffer(b));
       gl.deleteProgram(program);
       gl.deleteShader(vs);
       gl.deleteShader(fs);

@@ -33,7 +33,10 @@ export default function App({ path = '/' }: AppProps) {
       </a>
 
       <CopyStatus state={copyState} />
-      <TopBar isHome={isHome} />
+      <TopBar
+        isHome={isHome}
+        onOpenAsk={isHome ? () => window.dispatchEvent(new CustomEvent('open-ask')) : undefined}
+      />
 
       <main id="main" tabIndex={-1} className="outline-none">
         {route.kind === 'home' ? (

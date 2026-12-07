@@ -128,7 +128,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
     ],
     stack: ['Python', 'React', 'SQLite', 'Claude/GPT/Gemini APIs', 'LangSmith', 'Playwright'],
-    layers: ['data', 'models', 'evaluation', 'production'],
+    layers: ['data', 'models', 'agents', 'evaluation', 'production'],
     links: [],
     featured: true,
     source: 'resume',
@@ -203,7 +203,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
     ],
     stack: ['Python', 'Gemini', 'DeepSeek', 'Docker', 'CI/CD'],
-    layers: ['data', 'models', 'production'],
+    layers: ['data', 'models', 'agents', 'production'],
     links: [],
     featured: true,
     source: 'resume',
@@ -259,7 +259,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     stack: ['PyTorch', 'TensorFlow', 'OpenCV', 'YOLO', 'ResNet50', 'U-Net'],
     layers: ['data', 'models', 'evaluation'],
     links: [],
-    featured: false,
+    featured: true,
     source: 'resume',
   },
   {
@@ -285,7 +285,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     evaluation: [],
     results: [],
     stack: ['FastAPI', 'LangGraph', 'React', 'Docker'],
-    layers: ['models', 'production'],
+    layers: ['models', 'agents', 'production'],
     links: [
       {
         label: 'Live demo',
@@ -383,3 +383,101 @@ export const COUNCIL_NUMBERS: CouncilNumbers = parseCouncilNumbers();
 export function getCaseStudy(slug: string): CaseStudy | undefined {
   return CASE_STUDIES.find((c) => c.slug === slug);
 }
+
+export interface WorkItem {
+  id: string;
+  /** Particle engine scene index (1..8; 0 is the 6-layer neural network hub). */
+  scene: number;
+  tier: 'spotlight' | 'more';
+  shortTitle: string;
+  title: string;
+  org: string;
+  client?: string;
+  role?: string;
+  period?: string;
+  category: CaseStudy['category'];
+  plain: string;
+  facts?: string;
+  results: CaseStudy['results'];
+  stack: string[];
+  layers: CaseStudy['layers'];
+  links: CaseStudy['links'];
+  hasCaseStudy: boolean;
+  sceneCaption: string;
+}
+
+const SHORT_TITLES: Record<string, string> = {
+  'gocare-recommender': 'GoCare Recommender',
+  'llm-council': 'LLM Council v2',
+  'neo-arabic-eval': 'NEO Arabic Eval',
+  'gocare-ai-agents': 'GoCare AI Agents',
+  seazera: 'SeaZera Vision',
+  anibot: 'AniBot',
+  'hand-gesture-yolov5': 'Hand Gesture YOLOv5',
+};
+
+const SCENE_CAPTIONS: Record<string, string> = {
+  'gocare-recommender': 'Split inference/training stream & bilingual clusters (illustration)',
+  'llm-council': 'Multi-model council ring converging on a chairman verdict (illustration)',
+  'neo-arabic-eval': '18-slice radial benchmark radar & Arabic tokens (illustration)',
+  'gocare-ai-agents': 'Three retail agents & live photo-audit scan plane (illustration)',
+  seazera: '3D fish, YOLO detection frame & U-Net lesion mask (illustration)',
+  'adwat-ai-platform': 'Layered product-registry & release matrix (illustration)',
+  anibot: 'Anime silhouette with flowing 3D hair & recommendation cards (illustration)',
+  'hand-gesture-yolov5': 'Articulated 3D gesture hand & live YOLOv5 tracking box (illustration)',
+};
+
+function fromStudy(study: CaseStudy, scene: number, tier: 'spotlight' | 'more'): WorkItem {
+  return {
+    id: study.slug,
+    scene,
+    tier,
+    shortTitle: SHORT_TITLES[study.slug] ?? study.title,
+    title: study.title,
+    org: study.org,
+    client: study.client,
+    role: study.role,
+    period: study.period,
+    category: study.category,
+    plain: study.plain,
+    results: study.results,
+    stack: study.stack,
+    layers: study.layers,
+    links: study.links,
+    hasCaseStudy: true,
+    sceneCaption: SCENE_CAPTIONS[study.slug] ?? '3D particle illustration',
+  };
+}
+
+/**
+ * Canonical ordered list of all 8 portfolio builds:
+ * 5 spotlight systems (scenes 1..5) + 3 more builds (scenes 6..8).
+ */
+export const WORK_ITEMS: WorkItem[] = [
+  ...CASE_STUDIES.filter((c) => c.featured).map((c, idx) => fromStudy(c, idx + 1, 'spotlight')),
+  {
+    id: AI_PLATFORM_CARD.id,
+    scene: 6,
+    tier: 'more',
+    shortTitle: 'Adwat AI Platform',
+    title: AI_PLATFORM_CARD.title,
+    org: AI_PLATFORM_CARD.org,
+    category: AI_PLATFORM_CARD.category,
+    plain: AI_PLATFORM_CARD.plain,
+    facts: AI_PLATFORM_CARD.facts,
+    results: [
+      {
+        display: '795',
+        label: 'automated tests',
+        plain: '660 unit + 135 end-to-end tests across RTL & releases',
+        source: 'resume',
+      },
+    ],
+    stack: AI_PLATFORM_CARD.stack,
+    layers: AI_PLATFORM_CARD.layers,
+    links: [],
+    hasCaseStudy: false,
+    sceneCaption: SCENE_CAPTIONS[AI_PLATFORM_CARD.id],
+  },
+  ...CASE_STUDIES.filter((c) => !c.featured).map((c, idx) => fromStudy(c, 7 + idx, 'more')),
+];

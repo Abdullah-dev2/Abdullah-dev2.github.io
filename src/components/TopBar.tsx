@@ -1,24 +1,56 @@
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Menu, MessageCircleQuestion, X } from 'lucide-react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { PROFILE } from '../data/profile';
-import { useScrolledPast, useScrolledPastElement } from '../lib/hooks';
+import { useScrolledPast } from '../lib/hooks';
 
 export interface TopBarProps {
   isHome: boolean;
+  onOpenAsk?: () => void;
 }
 
-const NAV_ITEMS = [
-  { label: 'Work', hash: '#work' },
-  { label: 'About', hash: '#about' },
-  { label: 'Contact', hash: '#contact' },
+type ActiveSection = 'top' | 'work' | 'about' | 'contact';
+
+const NAV_ITEMS: { label: string; hash: string; id: ActiveSection }[] = [
+  { label: 'Work', hash: '#work', id: 'work' },
+  { label: 'About', hash: '#about', id: 'about' },
+  { label: 'Contact', hash: '#contact', id: 'contact' },
 ];
 
-export function TopBar({ isHome }: TopBarProps) {
+export function TopBar({ isHome, onOpenAsk }: TopBarProps) {
   const scrolled = useScrolledPast(16);
-  // On the home page the giant name is right below; the bar shows the
-  // monogram until the first screen has scrolled away.
-  const pastHero = useScrolledPastElement('top', isHome);
-  const fullName = !isHome || pastHero;
+  const [active, setActive] = useState<ActiveSection>('top');
 
+  useEffect(() => {
+    if (!isHome) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const vh = window.innerHeight || 800;
+      const contact = document.getElementById('contact');
+      const about = document.getElementById('about');
+      const showcase = document.getElementById('showcase');
+      if (contact && contact.getBoundingClientRect().top < vh * 0.65) {
+        setActive('contact');
+      } else if (about && about.getBoundingClientRect().top < vh * 0.55) {
+        setActive('about');
+      } else if (showcase && showcase.getAttribute('data-view') === 'work') {
+        setActive('work');
+      } else {
+        setActive('top');
+      }
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [isHome]);
+
+  const fullName = !isHome || active !== 'top';
   const hrefFor = (hash: string) => (isHome ? hash : `/${hash}`);
 
   const closeMenu = () => {
@@ -28,6 +60,14 @@ export function TopBar({ isHome }: TopBarProps) {
     } catch {
       // Popover already closed or unsupported in jsdom
     }
+  };
+
+  const handleNavClick = (e: MouseEvent<HTMLAnchorElement>, id: ActiveSection) => {
+    closeMenu();
+    if (!isHome) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    window.dispatchEvent(new CustomEvent('nav-section', { detail: id }));
   };
 
   return (
@@ -43,6 +83,7 @@ export function TopBar({ isHome }: TopBarProps) {
       <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-3 px-4 sm:h-16 sm:gap-4 sm:px-8">
         <a
           href={isHome ? '#top' : '/'}
+          onClick={(e) => handleNavClick(e, 'top')}
           className="tap-target inline-flex min-w-0 items-center font-display text-[22px] leading-none tracking-[-0.01em] text-fg transition-colors hover:text-accent"
         >
           <span aria-hidden="true" className={['font-extrabold tracking-[-0.04em]', fullName ? 'sm:hidden' : ''].join(' ')}>
@@ -54,34 +95,62 @@ export function TopBar({ isHome }: TopBarProps) {
         {/* Desktop navigation (>= 768px) */}
         <div className="hidden items-center gap-1 md:flex">
           <nav aria-label="Primary" className="flex items-center gap-1">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.label}
-                href={hrefFor(item.hash)}
-                className="inline-flex h-10 items-center rounded-full px-3.5 text-sm text-fg-2 transition-colors hover:text-fg"
-              >
-                {item.label}
-              </a>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const isCurrent = isHome && active === item.id;
+              return (
+                <a
+                  key={item.label}
+                  href={hrefFor(item.hash)}
+                  aria-current={isCurrent ? 'location' : undefined}
+                  onClick={(e) => handleNavClick(e, item.id)}
+                  className={[
+                    'inline-flex h-9 items-center rounded-full px-3.5 text-sm transition-colors',
+                    isCurrent ? 'bg-raise-2 font-medium text-fg' : 'text-fg-2 hover:text-fg',
+                  ].join(' ')}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
+          {isHome && onOpenAsk ? (
+            <button
+              type="button"
+              onClick={onOpenAsk}
+              className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-raise/70 px-3.5 text-sm text-fg transition-colors hover:border-accent"
+            >
+              <MessageCircleQuestion className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              Ask
+            </button>
+          ) : null}
           <a
             href={PROFILE.resumePath}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-2 inline-flex h-10 items-center gap-1.5 rounded-full bg-fg px-4 text-sm font-medium text-bg transition-colors hover:bg-white"
+            className="ml-1.5 inline-flex h-9 items-center gap-1.5 rounded-full bg-fg px-4 text-sm font-medium text-bg transition-colors hover:bg-white"
           >
             Résumé
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
         </div>
 
-        {/* Mobile actions (< 768px): Résumé + native popover Menu */}
+        {/* Mobile actions (< 768px): Ask + Résumé + native popover Menu */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:hidden">
+          {isHome && onOpenAsk ? (
+            <button
+              type="button"
+              onClick={onOpenAsk}
+              aria-label="Ask about me"
+              className="tap-target inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line-strong)] bg-raise/70 text-fg transition-colors hover:border-accent"
+            >
+              <MessageCircleQuestion className="h-4 w-4 text-accent" aria-hidden="true" />
+            </button>
+          ) : null}
           <a
             href={PROFILE.resumePath}
             target="_blank"
             rel="noopener noreferrer"
-            className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full bg-fg px-3.5 text-sm font-medium text-bg transition-colors hover:bg-white sm:h-11 sm:px-4"
+            className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full bg-fg px-3.5 text-sm font-medium text-bg transition-colors hover:bg-white"
           >
             Résumé
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -90,7 +159,7 @@ export function TopBar({ isHome }: TopBarProps) {
             type="button"
             popoverTarget="site-menu"
             aria-label="Menu"
-            className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 text-sm text-fg transition-colors hover:border-fg sm:h-11 sm:px-3.5"
+            className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 text-sm text-fg transition-colors hover:border-fg"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
             <span>Menu</span>
@@ -121,8 +190,11 @@ export function TopBar({ isHome }: TopBarProps) {
             <a
               key={item.label}
               href={hrefFor(item.hash)}
-              onClick={closeMenu}
-              className="tap-target flex min-h-11 items-center rounded-xl px-3 text-base font-medium text-fg transition-colors hover:bg-raise-2"
+              onClick={(e) => handleNavClick(e, item.id)}
+              className={[
+                'tap-target flex min-h-11 items-center rounded-xl px-3 text-base font-medium transition-colors hover:bg-raise-2',
+                isHome && active === item.id ? 'bg-raise-2 text-accent' : 'text-fg',
+              ].join(' ')}
             >
               {item.label}
             </a>

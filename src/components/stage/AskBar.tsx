@@ -91,7 +91,7 @@ export function AskBar({ busy, onAsk, autoFocus = false }: AskBarProps) {
               type="button"
               disabled={busy}
               onClick={() => onAsk(a.question)}
-              className="inline-flex min-h-10 items-center rounded-full border border-[var(--line)] bg-bg/70 px-3 text-[13px] text-fg-2 backdrop-blur-sm transition-colors hover:border-[var(--line-strong)] hover:text-fg disabled:opacity-50 sm:min-h-8"
+              className="tap-target inline-flex min-h-10 items-center rounded-full border border-[var(--line)] bg-bg/70 px-3 text-[13px] text-fg-2 backdrop-blur-sm transition-colors hover:border-[var(--line-strong)] hover:text-fg disabled:opacity-50 sm:min-h-8"
             >
               {a.chip ?? a.question}
             </button>

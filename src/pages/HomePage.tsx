@@ -1,14 +1,13 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WORK_ITEMS } from '../data/caseStudies';
 import type { GlossaryKey } from '../data/glossary';
 import { PIPELINE_LAYERS } from '../data/layers';
+import { PROFILE } from '../data/profile';
 import type { FilterValue } from '../data/types';
 import type { CopyState } from '../lib/hooks';
 import type { NameLine } from '../lib/latentField';
 import { prefersReducedMotion } from '../lib/motion';
 import { canDrawParticles } from '../lib/webgl';
-import { ProjectDrawer } from '../components/case/ProjectDrawer';
-import { AskSheet } from '../components/stage/AskSheet';
 import { FieldCanvas, type FieldHandle, type StageMode } from '../components/stage/FieldCanvas';
 import { HeroStage, type HeroStageState } from '../components/stage/HeroStage';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
@@ -16,15 +15,20 @@ import { About } from '../sections/About';
 import { Contact } from '../sections/Contact';
 import { Work } from '../sections/Work';
 
+const ProjectDrawer = lazy(() =>
+  import('../components/case/ProjectDrawer').then((m) => ({ default: m.ProjectDrawer })),
+);
+
 export interface HomePageProps {
   copyState: CopyState;
   onCopyEmail: () => void;
+  onOpenAsk: () => void;
 }
 
 type ShowcaseView = 'hero' | 'between' | 'work';
 
-const WORK_START_SP = 0.19;
-const WORK_SPAN_SP = 0.81;
+const WORK_START_SP = 0.17;
+const WORK_SPAN_SP = 0.83;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -39,7 +43,7 @@ function updateUrlLayer(value: FilterValue) {
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
-export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
+export function HomePage({ copyState, onCopyEmail, onOpenAsk }: HomePageProps) {
   const [engine, setEngine] = useState<'pending' | 'on' | 'off'>('pending');
   const [particles, setParticles] = useState(false);
   const [nameBy, setNameBy] = useState<'pending' | 'particles' | 'dom'>('pending');
@@ -54,7 +58,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
   const [focusRequestCount, setFocusRequestCount] = useState(0);
 
   const [openSlug, setOpenSlug] = useState<string | null>(null);
-  const [askOpen, setAskOpen] = useState(false);
+  const [drawerMounted, setDrawerMounted] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
   const showcaseRef = useRef<HTMLDivElement | null>(null);
@@ -73,6 +77,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
   const morphRef = useRef(0);
   const ambientRef = useRef(0);
   const particlesRef = useRef(false);
+  const drawerPushedRef = useRef(false);
 
   // Temporary lock while smooth-scrolling to a clicked project so intermediate scenes don't flash.
   const lockSceneRef = useRef<number | null>(null);
@@ -82,6 +87,8 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     const matching = WORK_ITEMS.filter((w) => layer === 'all' || w.layers.includes(layer)).map((w) => w.scene);
     return [0, ...(matching.length > 0 ? matching : WORK_ITEMS.map((w) => w.scene))];
   }, []);
+
+  const orderedStops = useMemo(() => getOrderedStops(activeLayer), [activeLayer, getOrderedStops]);
 
   useEffect(() => {
     const ok = canDrawParticles();
@@ -94,10 +101,8 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     return () => window.clearTimeout(t);
   }, []);
 
-  const measureName = useCallback((_canvas: HTMLCanvasElement): NameLine[] | null => {
-    const heroEl = heroRef.current;
-    if (!heroEl) return null;
-    const hRect = heroEl.getBoundingClientRect();
+  const measureName = useCallback((canvas: HTMLCanvasElement): NameLine[] | null => {
+    const cRect = canvas.getBoundingClientRect();
     const lines: NameLine[] = [];
     for (const el of lineRefs.current) {
       if (!el) return null;
@@ -106,8 +111,8 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
       if (r.width === 0 || r.height === 0) return null;
       lines.push({
         text: el.textContent ?? '',
-        left: r.left - hRect.left,
-        top: r.top - hRect.top,
+        left: r.left - cRect.left,
+        top: r.top - cRect.top,
         height: r.height,
         font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`,
         letterSpacing: parseFloat(cs.letterSpacing) || 0,
@@ -180,6 +185,13 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     }
   }, []);
 
+  const scrollToElement = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    }
+  }, []);
+
   // Scroll listener: drives Name -> Network morph, steps through all visible project scenes, and fades to ambient at #about.
   useEffect(() => {
     const showcase = showcaseRef.current;
@@ -197,7 +209,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
       const sp = distance > 0 ? clamp01((pinTop - showcase.getBoundingClientRect().top) / distance) : 0;
       showcase.style.setProperty('--sp', sp.toFixed(4));
 
-      const morph = clamp01((sp - 0.02) / 0.16);
+      const morph = clamp01((sp - 0.02) / 0.15);
       morphRef.current = morph;
       fieldRef.current?.setMorph(morph);
 
@@ -207,7 +219,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
         setStage(nextStage);
       }
 
-      const nextView: ShowcaseView = sp < 0.12 ? 'hero' : sp > 0.17 ? 'work' : 'between';
+      const nextView: ShowcaseView = sp < 0.10 ? 'hero' : sp > 0.14 ? 'work' : 'between';
       if (viewRef.current !== nextView) {
         viewRef.current = nextView;
         setView(nextView);
@@ -256,9 +268,11 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     measure();
     update();
 
-    // Honor initial #work hash on page load.
     if (window.location.hash === '#work') {
       window.setTimeout(() => scrollToScene(0, true), 0);
+    } else if (window.location.hash === '#about' || window.location.hash === '#contact') {
+      const targetId = window.location.hash.slice(1);
+      window.setTimeout(() => scrollToElement(targetId), 40);
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -268,7 +282,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
     };
-  }, [getOrderedStops, scrollToScene]);
+  }, [getOrderedStops, scrollToElement, scrollToScene]);
 
   useEffect(() => {
     if (stageModeRef.current === 'cockpit') {
@@ -276,12 +290,21 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     }
   }, [activeScene]);
 
-  const handleChangeLayer = useCallback((value: FilterValue) => {
-    setActiveLayer(value);
-    updateUrlLayer(value);
-    const idx = value === 'all' ? -1 : PIPELINE_LAYERS.findIndex((l) => l.id === value);
-    fieldRef.current?.setFocus(idx);
-  }, []);
+  const handleChangeLayer = useCallback(
+    (value: FilterValue) => {
+      activeLayerRef.current = value;
+      setActiveLayer(value);
+      updateUrlLayer(value);
+      const idx = value === 'all' ? -1 : PIPELINE_LAYERS.findIndex((l) => l.id === value);
+      fieldRef.current?.setFocus(idx);
+      if (viewRef.current !== 'hero') {
+        const nextStops = getOrderedStops(value);
+        const keepScene = nextStops.includes(activeSceneRef.current) ? activeSceneRef.current : 0;
+        window.requestAnimationFrame(() => scrollToScene(keepScene, true));
+      }
+    },
+    [getOrderedStops, scrollToScene],
+  );
 
   const handleHoverLayer = useCallback(
     (idx: number) => {
@@ -313,17 +336,20 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     }
   }, [scrollToScene]);
 
-  // Slide-over Project Spec Drawer + /work/<slug>/ URL sync
+  // Slide-over Project Spec Drawer + clean /work/<slug>/ history stack (no Back-button loop)
   const handleOpenStudy = useCallback((slug: string) => {
     const item = WORK_ITEMS.find((w) => w.id === slug);
     if (item) {
       lockSceneRef.current = item.scene;
       lockUntilRef.current = performance.now() + 500;
       setActiveScene(item.scene);
+      document.title = `${item.title} — ${PROFILE.name}`;
     }
+    setDrawerMounted(true);
     setOpenSlug(slug);
     if (typeof window !== 'undefined' && window.location.pathname !== `/work/${slug}/`) {
       window.history.pushState({ drawerSlug: slug }, '', `/work/${slug}/`);
+      drawerPushedRef.current = true;
     }
   }, []);
 
@@ -333,6 +359,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
       lockSceneRef.current = item.scene;
       lockUntilRef.current = performance.now() + 500;
       setActiveScene(item.scene);
+      document.title = `${item.title} — ${PROFILE.name}`;
     }
     setOpenSlug(slug);
     if (typeof window !== 'undefined') {
@@ -341,9 +368,17 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
   }, []);
 
   const handleCloseStudy = useCallback(() => {
+    document.title = `${PROFILE.name} — ${PROFILE.role}`;
     setOpenSlug(null);
-    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/work/')) {
-      window.history.pushState(null, '', `/${window.location.search}#work`);
+    if (typeof window !== 'undefined') {
+      const state = window.history.state as { drawerSlug?: string } | null;
+      if (drawerPushedRef.current && state?.drawerSlug) {
+        drawerPushedRef.current = false;
+        window.history.back();
+      } else if (window.location.pathname.startsWith('/work/')) {
+        drawerPushedRef.current = false;
+        window.history.replaceState(null, '', `/${window.location.search}#work`);
+      }
     }
   }, []);
 
@@ -353,9 +388,16 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
       if (m) {
         const slug = m[1];
         const item = WORK_ITEMS.find((w) => w.id === slug);
-        if (item) setActiveScene(item.scene);
+        if (item) {
+          setActiveScene(item.scene);
+          document.title = `${item.title} — ${PROFILE.name}`;
+        }
+        drawerPushedRef.current = true;
+        setDrawerMounted(true);
         setOpenSlug(slug);
       } else {
+        drawerPushedRef.current = false;
+        document.title = `${PROFILE.name} — ${PROFILE.role}`;
         setOpenSlug(null);
       }
     };
@@ -371,34 +413,30 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     [scrollToScene],
   );
 
-  const scrollToElement = useCallback((id: string) => {
-    const el = document.getElementById(id);
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-    }
-  }, []);
-
-  // TopBar navigation, AskSheet triggers, and deep links.
+  // TopBar navigation & deep links.
   useEffect(() => {
     const onNavSection = (e: Event) => {
       const section = (e as CustomEvent<string>).detail;
       setOpenSlug(null);
       if (window.location.pathname.startsWith('/work/')) {
-        window.history.pushState(null, '', `/${window.location.search}`);
+        drawerPushedRef.current = false;
+        document.title = `${PROFILE.name} — ${PROFILE.role}`;
+        window.history.replaceState(null, '', `/${window.location.search}`);
       }
       if (section === 'top') scrollToHero();
       else if (section === 'work') scrollToScene(0);
       else if (section === 'about' || section === 'contact') scrollToElement(section);
     };
-    const onOpenAsk = () => setAskOpen(true);
     const onOpenLayer = (e: Event) => {
       const idx = (e as CustomEvent<number>).detail;
       const layer = typeof idx === 'number' ? PIPELINE_LAYERS[idx] : undefined;
       if (!layer) return;
       handleChangeLayer(layer.id);
       fieldRef.current?.fire();
-      scrollToScene(0);
-      setFocusRequestCount((n) => n + 1);
+      window.requestAnimationFrame(() => {
+        scrollToScene(0);
+        setFocusRequestCount((n) => n + 1);
+      });
     };
     const onOpenStudy = (e: Event) => {
       const slug = (e as CustomEvent<string>).detail;
@@ -406,29 +444,27 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
     };
 
     window.addEventListener('nav-section', onNavSection);
-    window.addEventListener('open-ask', onOpenAsk);
     window.addEventListener('open-layer', onOpenLayer);
     window.addEventListener('open-study', onOpenStudy);
     return () => {
       window.removeEventListener('nav-section', onNavSection);
-      window.removeEventListener('open-ask', onOpenAsk);
       window.removeEventListener('open-layer', onOpenLayer);
       window.removeEventListener('open-study', onOpenStudy);
     };
   }, [handleChangeLayer, handleOpenStudy, scrollToElement, scrollToHero, scrollToScene]);
 
-  const handlePulseSkillLayer = useCallback((layerIdx: number) => {
-    fieldRef.current?.setFocus(layerIdx);
-    if (layerIdx >= 0) fieldRef.current?.fire();
-  }, []);
-
-  const askSheet = useMemo(
-    () => (
-      <Suspense fallback={null}>
-        <AskSheet open={askOpen} onOpenChange={setAskOpen} />
-      </Suspense>
-    ),
-    [askOpen],
+  const handleFilterSkillLayer = useCallback(
+    (layerIdx: number) => {
+      const layer = PIPELINE_LAYERS[layerIdx];
+      if (!layer) return;
+      handleChangeLayer(layer.id);
+      fieldRef.current?.fire();
+      window.requestAnimationFrame(() => {
+        scrollToScene(0);
+        setFocusRequestCount((n) => n + 1);
+      });
+    },
+    [handleChangeLayer, scrollToScene],
   );
 
   const usedTerms = new Set<GlossaryKey>();
@@ -452,7 +488,17 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
       ) : null}
 
       {/* Unified sticky scroll-and-click showcase: Hero Name -> 6-Layer Network -> 8 Living Projects */}
-      <div id="showcase" ref={showcaseRef} data-view={view} className="showcase-pin relative">
+      <div
+        id="showcase"
+        ref={showcaseRef}
+        data-view={view}
+        style={
+          activeLayer === 'all'
+            ? undefined
+            : { ['--run' as string]: `${Math.max(115, 55 + orderedStops.length * 32)}svh` }
+        }
+        className="showcase-pin relative"
+      >
         <div ref={pinRef} className="showcase-pin-inner">
           <HeroStage
             sectionRef={heroRef}
@@ -463,7 +509,7 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
             count={count}
             copyState={copyState}
             onCopyEmail={onCopyEmail}
-            onAsk={() => setAskOpen(true)}
+            onAsk={onOpenAsk}
             onJumpToWork={() => scrollToScene(0)}
             onSelectProjectSlug={handleSelectHeroProject}
             onFocusSection={() => {
@@ -471,42 +517,42 @@ export function HomePage({ copyState, onCopyEmail }: HomePageProps) {
             }}
           />
 
-          <Suspense fallback={null}>
-            <Work
-              activeScene={activeScene}
-              onSelectScene={(scene) => scrollToScene(scene)}
-              activeLayer={activeLayer}
-              onChangeLayer={handleChangeLayer}
-              hoveredLayer={hoveredLayer}
-              onHoverLayer={handleHoverLayer}
-              onOpenStudy={handleOpenStudy}
-              onSkipToAbout={() => scrollToElement('about')}
-              onFocusSection={() => {
-                if (viewRef.current === 'hero') scrollToScene(activeSceneRef.current);
-              }}
-              focusRequestCount={focusRequestCount}
-              engineState={engine}
-              usedTerms={usedTerms}
-            />
-          </Suspense>
+          <Work
+            activeScene={activeScene}
+            onSelectScene={(scene) => scrollToScene(scene)}
+            activeLayer={activeLayer}
+            onChangeLayer={handleChangeLayer}
+            hoveredLayer={hoveredLayer}
+            onHoverLayer={handleHoverLayer}
+            onOpenStudy={handleOpenStudy}
+            onSkipToAbout={() => scrollToElement('about')}
+            onFocusSection={() => {
+              if (viewRef.current === 'hero') scrollToScene(activeSceneRef.current);
+            }}
+            focusRequestCount={focusRequestCount}
+            engineState={engine}
+            usedTerms={usedTerms}
+          />
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        <About
-          usedTerms={usedTerms}
-          onOpenStudy={handleOpenStudy}
-          onPulseLayer={handlePulseSkillLayer}
-        />
-        <Contact copyState={copyState} onCopyEmail={onCopyEmail} />
-      </Suspense>
-
-      <ProjectDrawer
-        slug={openSlug}
-        onClose={handleCloseStudy}
-        onSelectSlug={handleSwitchDrawerSlug}
+      <About
+        usedTerms={usedTerms}
+        onOpenStudy={handleOpenStudy}
+        onFilterLayer={handleFilterSkillLayer}
       />
-      {askSheet}
+
+      <Contact copyState={copyState} onCopyEmail={onCopyEmail} />
+
+      {drawerMounted ? (
+        <Suspense fallback={null}>
+          <ProjectDrawer
+            slug={openSlug}
+            onClose={handleCloseStudy}
+            onSelectSlug={handleSwitchDrawerSlug}
+          />
+        </Suspense>
+      ) : null}
 
       <p className="sr-only" aria-live="polite">
         {announcement}

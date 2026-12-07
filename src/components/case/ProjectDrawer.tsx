@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type TouchEvent } from 'react';
 import { getCaseStudy } from '../../data/caseStudies';
 import { CaseSpecContent } from './CaseSpecContent';
 
@@ -15,6 +15,7 @@ export interface ProjectDrawerProps {
 export function ProjectDrawer({ slug, onClose, onSelectSlug }: ProjectDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const study = slug ? getCaseStudy(slug) : undefined;
   const open = Boolean(study);
 
@@ -31,6 +32,29 @@ export function ProjectDrawer({ slug, onClose, onSelectSlug }: ProjectDrawerProp
     }
   }, [slug]);
 
+  const onTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0];
+    if (!t) return;
+    const scroller = scrollerRef.current;
+    if (!scroller || scroller.scrollTop > 4) {
+      swipeStartRef.current = null;
+      return;
+    }
+    swipeStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const onTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (dy > 64 && dy > Math.abs(dx) * 1.4) {
+      onClose();
+    }
+  };
+
   return (
     <dialog
       ref={dialogRef}
@@ -43,9 +67,11 @@ export function ProjectDrawer({ slug, onClose, onSelectSlug }: ProjectDrawerProp
     >
       <div
         ref={scrollerRef}
-        className="max-h-[88dvh] overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 sm:h-full sm:max-h-none sm:p-7"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        className="max-h-[88dvh] overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2 sm:h-full sm:max-h-none sm:px-7 sm:pb-7 sm:pt-0"
       >
-        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--line-strong)] sm:hidden" />
+        <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-[var(--line-strong)] sm:hidden" />
         {study ? (
           <CaseSpecContent
             key={study.slug}

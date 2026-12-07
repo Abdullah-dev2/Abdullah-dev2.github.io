@@ -1,6 +1,12 @@
 import { ArrowLeft } from 'lucide-react';
+import { useEffect } from 'react';
+import { PROFILE } from '../data/profile';
 
 export function NotFoundPage() {
+  useEffect(() => {
+    document.title = `Page not found — ${PROFILE.name}`;
+  }, []);
+
   return (
     <section
       id="top"

@@ -139,16 +139,19 @@ export function HeroStage({
 
           <p
             aria-hidden="true"
-            className={[
-              'hero-hint mt-2.5 text-[12px] text-fg-3 transition-opacity duration-700 sm:mt-4 sm:text-[13px]',
-              particles && count > 0 ? 'opacity-100' : 'opacity-0',
-            ].join(' ')}
+            className="hero-hint mt-2.5 w-fit text-[12px] text-fg-3 sm:mt-4 sm:text-[13px]"
           >
             <span className="text-accent">✦</span>{' '}
-            <span className="hidden sm:inline">
-              Drawn with {withCommas(count)} live particles. Move your cursor through it, or scroll to morph through each system.
-            </span>
-            <span className="sm:hidden">{withCommas(count)} particles · Tap to scatter, scroll through systems.</span>
+            {particles && count > 0 ? (
+              <>
+                <span className="hidden sm:inline">
+                  Drawn with {withCommas(count)} live particles. Move your cursor through it, or scroll to morph through each system.
+                </span>
+                <span className="sm:hidden">{withCommas(count)} particles · Tap to scatter, scroll through systems.</span>
+              </>
+            ) : (
+              <span>Interactive particle typography &amp; 3D AI system stage.</span>
+            )}
           </p>
         </div>
 
@@ -160,7 +163,7 @@ export function HeroStage({
               e.preventDefault();
               onJumpToWork();
             }}
-            className="hero-scroll-mobile inline-flex min-h-8 items-center gap-2 self-start text-[12.5px] text-fg-3 transition-colors hover:text-fg md:hidden"
+            className="hero-scroll-mobile tap-target inline-flex items-center gap-2 self-start text-[12.5px] text-fg-3 transition-colors hover:text-fg md:hidden"
           >
             <ArrowDown className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             Scroll: morph through systems
@@ -174,7 +177,7 @@ export function HeroStage({
             {HEADLINE.map((m, i) => {
               const slug = slugFromHref(m.href);
               return (
-                <li key={m.label} className={i > 1 ? 'hidden lg:block' : ''}>
+                <li key={m.label} className={i > 1 ? 'impact-extra' : ''}>
                   <a
                     href={m.href ?? '#work'}
                     onClick={(e) => {

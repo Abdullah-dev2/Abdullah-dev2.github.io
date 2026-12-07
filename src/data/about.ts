@@ -103,6 +103,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
       'Embeddings',
       'Recommender systems',
       'YOLO',
+      'ResNet50',
       'U-Net',
       'OpenCV',
     ],
@@ -121,7 +122,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
   },
   {
     category: 'Backend & MLOps',
-    items: ['FastAPI', 'gRPC', 'Redis', 'PostgreSQL', 'MLflow', 'Pinecone', 'Docker', 'AWS', 'CI/CD'],
+    items: ['FastAPI', 'gRPC', 'Redis Streams', 'PostgreSQL', 'MLflow', 'Pinecone', 'Docker', 'AWS', 'CI/CD'],
     source: 'resume',
   },
   {

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { PIPELINE_LAYERS } from '../../data/layers';
 import { askNetwork, type AskResult } from '../../lib/ask';
 import { AnswerPanel } from './AnswerPanel';
 import { AskBar } from './AskBar';
@@ -7,13 +8,14 @@ import { AskBar } from './AskBar';
 export interface AskSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  isHome?: boolean;
 }
 
 /**
  * "Ask about me" modal dialog (opened from Hero or the persistent TopBar Ask button,
- * so no floating bottom-right button ever overlaps project cards).
+ * available across every page on the site).
  */
-export function AskSheet({ open, onOpenChange }: AskSheetProps) {
+export function AskSheet({ open, onOpenChange, isHome = true }: AskSheetProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const answerRef = useRef<HTMLDivElement | null>(null);
   const [result, setResult] = useState<AskResult | null>(null);
@@ -23,10 +25,17 @@ export function AskSheet({ open, onOpenChange }: AskSheetProps) {
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog || typeof dialog.showModal !== 'function') return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (!dialog) return;
+    if (open && !dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
+    if (!open && dialog.open && typeof dialog.close === 'function') dialog.close();
+    if (open && !isCoarsePointer) {
+      const id = window.requestAnimationFrame(() => {
+        dialog.querySelector<HTMLInputElement>('input[type="text"]')?.focus({ preventScroll: true });
+      });
+      return () => window.cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [open, isCoarsePointer]);
 
   const ask = (question: string) => {
     const r = askNetwork(question);
@@ -39,12 +48,32 @@ export function AskSheet({ open, onOpenChange }: AskSheetProps) {
 
   const openLayer = (layer: number) => {
     onOpenChange(false);
-    window.dispatchEvent(new CustomEvent('open-layer', { detail: layer }));
+    if (isHome) {
+      window.dispatchEvent(new CustomEvent('open-layer', { detail: layer }));
+    } else {
+      const meta = PIPELINE_LAYERS[layer];
+      window.location.assign(meta ? `/?layer=${meta.id}#work` : '/#work');
+    }
   };
 
   const openStudy = (slug: string) => {
     onOpenChange(false);
-    window.dispatchEvent(new CustomEvent('open-study', { detail: slug }));
+    if (isHome) {
+      window.dispatchEvent(new CustomEvent('open-study', { detail: slug }));
+    } else {
+      window.location.assign(`/work/${slug}/`);
+    }
+  };
+
+  const openHash = (id: string) => {
+    onOpenChange(false);
+    if (isHome) {
+      window.requestAnimationFrame(() => {
+        window.dispatchEvent(new CustomEvent('nav-section', { detail: id }));
+      });
+    } else {
+      window.location.assign(`/#${id}`);
+    }
   };
 
   return (
@@ -87,6 +116,7 @@ export function AskSheet({ open, onOpenChange }: AskSheetProps) {
               result={result}
               onOpenLayer={openLayer}
               onOpenStudy={openStudy}
+              onOpenHash={openHash}
               onAsk={ask}
             />
           </div>

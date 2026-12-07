@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpRight } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, ArrowUpRight } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import {
   CERTIFICATIONS,
@@ -6,6 +6,7 @@ import {
   EXPERIENCE,
   RECOGNITION,
   SKILL_GROUPS,
+  TEACHING_SUMMARY,
 } from '../data/about';
 import type { GlossaryKey } from '../data/glossary';
 import { PIPELINE_LAYERS } from '../data/layers';
@@ -14,7 +15,7 @@ import { TextWithTerms } from '../components/TextWithTerms';
 
 const cardLabel = 'font-mono text-xs font-medium uppercase tracking-[0.12em] text-fg-2';
 
-/** Maps each skill category to its matching column in the 6-layer ambient neural network. */
+/** Maps each skill category to its matching column in the 6-layer pipeline network. */
 const SKILL_LAYER_INDEX: Record<string, number> = {
   'LLMs & agents': 3,     // 04 Agents & RAG
   'ML & vision': 2,       // 03 Models
@@ -36,10 +37,10 @@ function isModifiedClick(e: MouseEvent<HTMLAnchorElement>): boolean {
 export interface AboutProps {
   usedTerms: Set<GlossaryKey>;
   onOpenStudy?: (slug: string) => void;
-  onPulseLayer?: (layerIndex: number) => void;
+  onFilterLayer?: (layerIndex: number) => void;
 }
 
-export function About({ usedTerms, onOpenStudy, onPulseLayer }: AboutProps) {
+export function About({ usedTerms, onOpenStudy, onFilterLayer }: AboutProps) {
   return (
     <section
       id="about"
@@ -82,8 +83,34 @@ export function About({ usedTerms, onOpenStudy, onPulseLayer }: AboutProps) {
           </div>
         </div>
 
+        {/* Portrait & Teaching Snapshot */}
+        <div
+          data-reveal
+          className="mt-5 flex flex-col gap-4 rounded-2xl border border-[var(--line)] bg-bg/80 p-4 backdrop-blur-md sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div className="flex items-center gap-4">
+            <img
+              src={PROFILE.portraitJpg}
+              alt={PROFILE.portraitAlt}
+              width={96}
+              height={96}
+              loading="lazy"
+              decoding="async"
+              className="h-16 w-16 shrink-0 rounded-2xl border border-[var(--line-strong)] object-cover sm:h-20 sm:w-20"
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-fg sm:text-base">
+                {PROFILE.location} — {PROFILE.availability}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-2 sm:text-sm">
+                {TEACHING_SUMMARY.text}
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Top 2-Column Translucent Bento Grid: Experience/Education + Interactive Skills */}
-        <div className="mt-5 grid gap-4 sm:mt-6 lg:grid-cols-12">
+        <div className="mt-4 grid gap-4 lg:grid-cols-12">
           {/* Card 1: Experience & Education Timeline */}
           <div
             data-reveal
@@ -109,14 +136,16 @@ export function About({ usedTerms, onOpenStudy, onPulseLayer }: AboutProps) {
                           className="h-1.5 w-1.5 shrink-0 rounded-full bg-live"
                         />
                       ) : null}
-                      <span>{item.period}</span>
+                      <span>
+                        {item.location} — {item.period}
+                      </span>
                     </p>
                   </div>
                   <p className="mt-1 text-[13px] leading-relaxed text-fg-2">
                     <TextWithTerms text={item.summary} used={usedTerms} />
                   </p>
                   {item.links && item.links.length > 0 ? (
-                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                    <ul className="mt-2.5 flex flex-wrap gap-2">
                       {item.links.map((link) => {
                         const slug = slugFromHref(link.href);
                         return (
@@ -128,7 +157,7 @@ export function About({ usedTerms, onOpenStudy, onPulseLayer }: AboutProps) {
                                 e.preventDefault();
                                 onOpenStudy(slug);
                               }}
-                              className="inline-flex items-center rounded-full border border-[var(--line)] bg-raise/80 px-2.5 py-0.5 text-xs text-fg transition-colors hover:border-accent hover:text-accent"
+                              className="tap-target inline-flex items-center rounded-full border border-[var(--line)] bg-raise/80 px-3 py-1 text-xs text-fg transition-colors hover:border-accent hover:text-accent"
                             >
                               {link.label}
                             </a>
@@ -152,58 +181,63 @@ export function About({ usedTerms, onOpenStudy, onPulseLayer }: AboutProps) {
             </ol>
           </div>
 
-          {/* Card 2: Interactive Skills Matrix (pulses background neural network on hover/focus) */}
+          {/* Card 2: Interactive Skills Matrix (click any skill group to filter matching work) */}
           <div
             data-reveal
             className="rounded-2xl border border-[var(--line-strong)] bg-bg/80 p-4 backdrop-blur-md sm:p-5 lg:col-span-6"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className={cardLabel}>Skills</h3>
-              <span className="hidden font-mono text-[11px] text-fg-3 sm:inline">
-                Hover a group to pulse its network layer
+              <span className="font-mono text-[11px] text-fg-3">
+                Click a group to filter matching work
               </span>
             </div>
-            <dl className="mt-3 divide-y divide-[var(--line)]">
+            <ul className="mt-3 divide-y divide-[var(--line)]">
               {SKILL_GROUPS.map((group) => {
                 const layerIdx = SKILL_LAYER_INDEX[group.category] ?? -1;
                 const layerMeta = layerIdx >= 0 ? PIPELINE_LAYERS[layerIdx] : undefined;
                 return (
-                  <div
-                    key={group.category}
-                    tabIndex={0}
-                    onMouseEnter={() => onPulseLayer?.(layerIdx)}
-                    onMouseLeave={() => onPulseLayer?.(-1)}
-                    onFocus={() => onPulseLayer?.(layerIdx)}
-                    onBlur={() => onPulseLayer?.(-1)}
-                    className="group -mx-2 rounded-xl px-2 py-2.5 transition-colors first:pt-1.5 last:pb-1.5 hover:bg-raise/70 focus-visible:bg-raise/70"
-                  >
-                    <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-fg">
-                      {layerMeta ? (
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full transition-transform group-hover:scale-125"
-                          style={{ backgroundColor: layerMeta.cssColor }}
-                        />
-                      ) : null}
-                      {group.category}
-                    </dt>
-                    <dd className="mt-1 text-[13px] leading-relaxed text-fg-2">
-                      {group.items.map((skill, i) => (
-                        <span key={skill}>
-                          {i > 0 ? (
+                  <li key={group.category} className="py-1.5 first:pt-0 last:pb-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (layerIdx >= 0) onFilterLayer?.(layerIdx);
+                      }}
+                      className="tap-target group -mx-2 flex w-[calc(100%+1rem)] flex-col rounded-xl px-2 py-2 text-left transition-colors hover:bg-raise/70 focus-visible:bg-raise/70"
+                    >
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-fg">
+                          {layerMeta ? (
                             <span
                               aria-hidden="true"
-                              className="mx-1.5 inline-block h-1 w-1 rounded-full bg-fg-3 align-middle"
+                              className="h-2 w-2 shrink-0 rounded-full transition-transform group-hover:scale-125"
+                              style={{ backgroundColor: layerMeta.cssColor }}
                             />
                           ) : null}
-                          <TextWithTerms text={skill} used={usedTerms} />
+                          {group.category}
                         </span>
-                      ))}
-                    </dd>
-                  </div>
+                        {layerMeta ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.06em] text-fg-3 group-hover:text-accent">
+                            {layerMeta.name}
+                            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-1.5 flex flex-wrap gap-1.5">
+                        {group.items.map((skill) => (
+                          <span
+                            key={skill}
+                            className="rounded-md border border-[var(--line)] bg-raise/70 px-2 py-0.5 text-xs text-fg-2"
+                          >
+                            {skill}
+                          </span>
+                        ))}
+                      </span>
+                    </button>
+                  </li>
                 );
               })}
-            </dl>
+            </ul>
           </div>
 
           {/* Card 3: Compact Recognition & Certifications Strip */}
@@ -233,7 +267,7 @@ export function About({ usedTerms, onOpenStudy, onPulseLayer }: AboutProps) {
                             e.preventDefault();
                             onOpenStudy(slug);
                           }}
-                          className="mt-1.5 inline-flex items-center text-[11px] font-medium text-accent hover:text-accent-soft"
+                          className="tap-target mt-1.5 inline-flex items-center text-xs font-medium text-accent hover:text-accent-soft"
                         >
                           View project →
                         </a>
@@ -243,7 +277,7 @@ export function About({ usedTerms, onOpenStudy, onPulseLayer }: AboutProps) {
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:text-accent-soft"
+                          className="tap-target mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-accent hover:text-accent-soft"
                         >
                           Verify
                           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

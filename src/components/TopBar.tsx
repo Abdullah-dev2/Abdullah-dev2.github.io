@@ -28,12 +28,12 @@ export function TopBar({ isHome, onOpenAsk }: TopBarProps) {
       const vh = window.innerHeight || 800;
       const contact = document.getElementById('contact');
       const about = document.getElementById('about');
-      const showcase = document.getElementById('showcase');
+      const work = document.getElementById('work');
       if (contact && contact.getBoundingClientRect().top < vh * 0.65) {
         setActive('contact');
       } else if (about && about.getBoundingClientRect().top < vh * 0.55) {
         setActive('about');
-      } else if (showcase && showcase.getAttribute('data-view') === 'work') {
+      } else if (work && work.getBoundingClientRect().top < vh * 0.55) {
         setActive('work');
       } else {
         setActive('top');
@@ -84,12 +84,18 @@ export function TopBar({ isHome, onOpenAsk }: TopBarProps) {
         <a
           href={isHome ? '#top' : '/'}
           onClick={(e) => handleNavClick(e, 'top')}
-          className="tap-target inline-flex min-w-0 items-center font-display text-[22px] leading-none tracking-[-0.01em] text-fg transition-colors hover:text-accent"
+          className="tap-target inline-flex min-w-0 items-center font-display text-[20px] leading-none tracking-[-0.01em] text-fg transition-colors hover:text-accent sm:text-[22px]"
         >
-          <span aria-hidden="true" className={['font-extrabold tracking-[-0.04em]', fullName ? 'sm:hidden' : ''].join(' ')}>
-            AH
-          </span>
-          <span className={fullName ? 'sr-only sm:not-sr-only' : 'sr-only'}>{PROFILE.name}</span>
+          {isHome ? (
+            <>
+              <span aria-hidden="true" className={['font-extrabold tracking-[-0.04em]', fullName ? 'sm:hidden' : ''].join(' ')}>
+                AH
+              </span>
+              <span className={fullName ? 'sr-only sm:not-sr-only' : 'sr-only'}>{PROFILE.name}</span>
+            </>
+          ) : (
+            <span className="truncate font-bold tracking-[-0.02em]">{PROFILE.name}</span>
+          )}
         </a>
 
         {/* Desktop navigation (>= 768px) */}
@@ -113,7 +119,7 @@ export function TopBar({ isHome, onOpenAsk }: TopBarProps) {
               );
             })}
           </nav>
-          {isHome && onOpenAsk ? (
+          {onOpenAsk ? (
             <button
               type="button"
               onClick={onOpenAsk}
@@ -136,7 +142,7 @@ export function TopBar({ isHome, onOpenAsk }: TopBarProps) {
 
         {/* Mobile actions (< 768px): Ask + Résumé + native popover Menu */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:hidden">
-          {isHome && onOpenAsk ? (
+          {onOpenAsk ? (
             <button
               type="button"
               onClick={onOpenAsk}

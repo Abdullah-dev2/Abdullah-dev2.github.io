@@ -25,12 +25,22 @@ describe('Ask the network (in-browser retrieval)', () => {
     ['are you a chatbot', 'site'],
     ['tell me about yourself', 'about'],
     ['where do you work now', 'now'],
+    ['how many years of experience do you have', 'experience'],
+    ['can I see your resume pdf and github code', 'code'],
+    ['من أنت', 'about'],
+    ['لماذا نوظفك', 'hire'],
+    ['السفر والعمل عن بعد', 'availability'],
   ];
 
   it.each(cases)('routes "%s" to %s', (query, id) => {
     const result = askNetwork(query);
     expect(result.entry?.id).toBe(id);
     expect(result.score).toBeGreaterThanOrEqual(MIN_SCORE);
+  });
+
+  it('scores exact questions at >= 0.95 cosine', () => {
+    expect(askNetwork('Why should we hire you?').score).toBeGreaterThanOrEqual(0.95);
+    expect(askNetwork('How much experience do you have?').score).toBeGreaterThanOrEqual(0.95);
   });
 
   it('admits it does not know instead of guessing', () => {

@@ -142,11 +142,11 @@
   transform: none;
 }
 
-/* Hero entrance: name, role, CTAs staggered at 60 ms, 500 ms each. */
+/* Hero entrance: subtle upward settle from already-paintable opacity so LCP fires immediately. */
 @keyframes rise {
   from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    opacity: 0.92;
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -234,13 +234,13 @@
   background-color: var(--color-raise-2);
 }
 
-/* Native popover polish */
-[popover] {
-  color: var(--color-fg);
+/* Native popover polish: dim backdrop only for the mobile navigation menu, never for inline glossary notes */
+#site-menu::backdrop {
+  background: rgba(11, 11, 10, 0.6);
 }
 
-[popover]::backdrop {
-  background: rgba(11, 11, 10, 0.6);
+[data-term-popover]::backdrop {
+  background: transparent;
 }
 
 @media (pointer: coarse) {
@@ -288,6 +288,15 @@
     display: none !important;
   }
 
+  .js .hero-name-line {
+    opacity: 1 !important;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
   * {
     background-color: transparent !important;
     color: #111111 !important;
@@ -314,13 +323,12 @@
 }
 
 /*
- * Unified sticky showcase (#top + #work): with JS, one sticky viewport pins
- * while scrolling steps smoothly from Hero Name -> 6-Layer Network -> 8 Projects,
- * eliminating mid-scroll DOM/particle collisions. Without JS it stacks normally.
+ * Unified sticky showcase (#top + #work): pins 100dvh while scrolling morphs
+ * Hero Name -> 6-Layer Network -> 8 Living 3D Projects. Stacks normally without JS.
  */
 .showcase-pin {
   --bar: calc(3.5rem + 1px);
-  --run: 275svh;
+  --run: 285svh;
 }
 @media (min-width: 640px) {
   .showcase-pin {
@@ -329,7 +337,7 @@
 }
 @media (min-width: 1024px) {
   .showcase-pin {
-    --run: 310svh;
+    --run: 320svh;
   }
 }
 
@@ -349,11 +357,12 @@
   inset: 0;
   min-height: 0;
 }
+/* Overlapping cross-fade so Hero dissolves directly into Work with zero blank black void */
 .js .showcase-hero {
-  opacity: calc(1 - clamp(0, (var(--sp, 0) - 0.02) * 8, 1));
+  opacity: calc(1 - clamp(0, (var(--sp, 0) - 0.03) * 9, 1));
 }
 .js .showcase-work {
-  opacity: clamp(0, (var(--sp, 0) - 0.15) * 14, 1);
+  opacity: clamp(0, (var(--sp, 0) - 0.08) * 11.5, 1);
 }
 .js .showcase-pin[data-view="hero"] .showcase-work,
 .js .showcase-pin[data-view="work"] .showcase-hero,
@@ -362,14 +371,40 @@
   pointer-events: none;
 }
 
-/* On mobile with JS, show only the active card cleanly (without JS all stack normally). */
+/* Mobile deck: with JS on desktop (>=1024px) hide mobile deck; on <1024px show only active card;
+   without JS all 8 [data-work-card] articles render normally on every viewport. */
+@media (min-width: 1024px) {
+  .js .cockpit-deck {
+    display: none;
+  }
+}
 .js [data-deck-card][data-active="false"] {
   display: none;
+}
+
+/* Compact vertical spacing on short 720p laptop viewports so cockpit never clips */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .cockpit-work {
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+  }
+  .cockpit-rail {
+    padding: 0.65rem 0.75rem;
+  }
+  .cockpit-dock {
+    padding: 0.85rem 1rem;
+  }
 }
 
 @media (max-height: 620px) and (max-width: 639px) {
   .hero-hint,
   .hero-scroll-mobile {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) and (max-width: 1023px) {
+  .impact-extra {
     display: none;
   }
 }

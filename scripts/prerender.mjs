@@ -13,6 +13,7 @@ function findFontPreloads() {
   const targets = [
     files.find((f) => /^bricolage-grotesque-latin-wght-normal.*\.woff2$/.test(f)),
     files.find((f) => /^instrument-sans-latin-wght-normal.*\.woff2$/.test(f)),
+    files.find((f) => /^jetbrains-mono-latin-wght-normal.*\.woff2$/.test(f)),
   ].filter(Boolean);
 
   return targets
@@ -38,7 +39,9 @@ async function main() {
   const renderPage = (routePath) => {
     const { html, head } = render(routePath);
     const fullHead = fontPreloads ? `${fontPreloads}\n    ${head}` : head;
-    return template.replace('<!--app-head-->', fullHead).replace('<!--app-html-->', html);
+    return template
+      .replace('<!--app-head-->', fullHead)
+      .replace('<div id="root"><!--app-html--></div>', `<div id="root" data-prerendered-path="${routePath}">${html}</div>`);
   };
 
   for (const route of ROUTES) {

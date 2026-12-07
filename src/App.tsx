@@ -1,3 +1,4 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { PROFILE } from './data/profile';
 import { useCopy, useReveal } from './lib/hooks';
 import { resolve } from './routes';
@@ -8,17 +9,33 @@ import { HomePage } from './pages/HomePage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
+const AskSheet = lazy(() => import('./components/stage/AskSheet').then((m) => ({ default: m.AskSheet })));
+
 export interface AppProps {
   path?: string;
 }
 
 export default function App({ path = '/' }: AppProps) {
   const { state: copyState, copy } = useCopy(PROFILE.email);
+  const [askOpen, setAskOpen] = useState(false);
+  const [askMounted, setAskMounted] = useState(false);
+
   const onCopyEmail = () => {
     void copy();
   };
 
+  const openAsk = () => {
+    setAskMounted(true);
+    setAskOpen(true);
+  };
+
   useReveal();
+
+  useEffect(() => {
+    const onOpenAsk = () => openAsk();
+    window.addEventListener('open-ask', onOpenAsk);
+    return () => window.removeEventListener('open-ask', onOpenAsk);
+  }, []);
 
   const route = resolve(path);
   const isHome = route.kind === 'home';
@@ -33,14 +50,11 @@ export default function App({ path = '/' }: AppProps) {
       </a>
 
       <CopyStatus state={copyState} />
-      <TopBar
-        isHome={isHome}
-        onOpenAsk={isHome ? () => window.dispatchEvent(new CustomEvent('open-ask')) : undefined}
-      />
+      <TopBar isHome={isHome} onOpenAsk={openAsk} />
 
       <main id="main" tabIndex={-1} className="outline-none">
         {route.kind === 'home' ? (
-          <HomePage copyState={copyState} onCopyEmail={onCopyEmail} />
+          <HomePage copyState={copyState} onCopyEmail={onCopyEmail} onOpenAsk={openAsk} />
         ) : route.kind === 'case' ? (
           <CaseStudyPage slug={route.slug} />
         ) : (
@@ -49,6 +63,12 @@ export default function App({ path = '/' }: AppProps) {
       </main>
 
       <Footer />
+
+      {askMounted ? (
+        <Suspense fallback={null}>
+          <AskSheet open={askOpen} onOpenChange={setAskOpen} isHome={isHome} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

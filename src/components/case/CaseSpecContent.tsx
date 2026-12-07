@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react';
-import type { MouseEvent } from 'react';
+import { lazy, Suspense, type MouseEvent } from 'react';
 import { CASE_STUDIES } from '../../data/caseStudies';
 import type { GlossaryKey } from '../../data/glossary';
 import { PIPELINE_LAYERS } from '../../data/layers';
@@ -7,6 +7,13 @@ import type { CaseStudy } from '../../data/types';
 import { CouncilDiagram } from '../diagrams/CouncilDiagram';
 import { RecommenderDiagram } from '../diagrams/RecommenderDiagram';
 import { TextWithTerms } from '../TextWithTerms';
+
+const GoCareSearchLab = lazy(() =>
+  import('./GoCareSearchLab').then((m) => ({ default: m.GoCareSearchLab })),
+);
+const CouncilCostLab = lazy(() =>
+  import('./CouncilCostLab').then((m) => ({ default: m.CouncilCostLab })),
+);
 
 export interface CaseSpecContentProps {
   study: CaseStudy;
@@ -41,8 +48,15 @@ export function CaseSpecContent({
 
   return (
     <div className="space-y-5">
-      {/* Top action bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3.5">
+      {/* Top action bar (sticky in drawer so Prev / Next / Close stay reachable) */}
+      <div
+        className={[
+          'flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3.5',
+          variant === 'drawer'
+            ? 'sticky top-0 z-20 -mx-4 bg-bg/92 px-4 pt-2 backdrop-blur-md sm:-mx-7 sm:px-7 sm:pt-5'
+            : '',
+        ].join(' ')}
+      >
         {variant === 'page' ? (
           <a
             href="/#work"
@@ -87,7 +101,7 @@ export function CaseSpecContent({
         )}
 
         <div className="flex items-center gap-2">
-          <span className="rounded-full border border-[var(--line)] bg-raise-2 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-2">
+          <span className="whitespace-nowrap rounded-full border border-[var(--line)] bg-raise-2 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-2">
             {study.category}
             {study.period ? ` · ${study.period}` : ''}
           </span>
@@ -313,6 +327,17 @@ export function CaseSpecContent({
           </div>
         ) : null}
       </div>
+
+      {/* Inline interactive micro-proofs (GoCare bilingual search & LLM Council benchmark) */}
+      {study.slug === 'gocare-recommender' || study.slug === 'llm-council' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-[268px] rounded-2xl border border-[var(--line)] bg-bg/65 p-4 sm:p-5" />
+          }
+        >
+          {study.slug === 'gocare-recommender' ? <GoCareSearchLab /> : <CouncilCostLab />}
+        </Suspense>
+      ) : null}
 
       {/* Ownership & System Structure Diagram */}
       {hasDiagram ? (

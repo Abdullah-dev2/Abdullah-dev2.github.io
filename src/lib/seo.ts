@@ -23,6 +23,7 @@ function jsonLdScript(data: unknown): string {
 export function headFor(path: string): string {
   const match = resolve(path);
   const ogImage = `${PROFILE.siteUrl}/og.jpg`;
+  const ogAlt = `${PROFILE.name} — ${PROFILE.role} portfolio and 6-layer AI pipeline`;
 
   if (match.kind === 'home') {
     const title = `${PROFILE.name} — ${PROFILE.role}`;
@@ -71,11 +72,14 @@ export function headFor(path: string): string {
       `<title>${escapeHtml(title)}</title>`,
       `<meta name="description" content="${escapeAttr(desc)}" />`,
       `<link rel="canonical" href="${escapeAttr(canonical)}" />`,
+      `<meta property="og:site_name" content="${escapeAttr(PROFILE.name)}" />`,
+      `<meta property="og:locale" content="en_US" />`,
       `<meta property="og:title" content="${escapeAttr(title)}" />`,
       `<meta property="og:description" content="${escapeAttr(desc)}" />`,
       `<meta property="og:type" content="profile" />`,
       `<meta property="og:url" content="${escapeAttr(canonical)}" />`,
       `<meta property="og:image" content="${escapeAttr(ogImage)}" />`,
+      `<meta property="og:image:alt" content="${escapeAttr(ogAlt)}" />`,
       `<meta property="og:image:width" content="1200" />`,
       `<meta property="og:image:height" content="630" />`,
       `<meta name="twitter:card" content="summary_large_image" />`,
@@ -100,7 +104,12 @@ export function headFor(path: string): string {
             headline: study.title,
             description: study.plain,
             url: canonical,
-            author: { '@id': `${PROFILE.siteUrl}/#person` },
+            author: {
+              '@type': 'Person',
+              '@id': `${PROFILE.siteUrl}/#person`,
+              name: PROFILE.name,
+              url: `${PROFILE.siteUrl}/`,
+            },
             keywords: study.stack.join(', '),
           },
           {
@@ -118,11 +127,14 @@ export function headFor(path: string): string {
         `<title>${escapeHtml(title)}</title>`,
         `<meta name="description" content="${escapeAttr(desc)}" />`,
         `<link rel="canonical" href="${escapeAttr(canonical)}" />`,
+        `<meta property="og:site_name" content="${escapeAttr(PROFILE.name)}" />`,
+        `<meta property="og:locale" content="en_US" />`,
         `<meta property="og:title" content="${escapeAttr(title)}" />`,
         `<meta property="og:description" content="${escapeAttr(desc)}" />`,
         `<meta property="og:type" content="article" />`,
         `<meta property="og:url" content="${escapeAttr(canonical)}" />`,
         `<meta property="og:image" content="${escapeAttr(ogImage)}" />`,
+        `<meta property="og:image:alt" content="${escapeAttr(ogAlt)}" />`,
         `<meta property="og:image:width" content="1200" />`,
         `<meta property="og:image:height" content="630" />`,
         `<meta name="twitter:card" content="summary_large_image" />`,

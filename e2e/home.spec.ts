@@ -10,7 +10,7 @@ const CASE_ROUTES = [
   '/work/hand-gesture-yolov5/',
 ];
 
-test.describe('Home, first screen, name-to-network stage, and case studies', () => {
+test.describe('Home, first screen, unified 3D cockpit, and case studies', () => {
   test('renders home with zero console errors, zero Google Fonts requests, and exact h1 name', async ({
     page,
     browserName,
@@ -39,7 +39,7 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
     expect(h1Name).toBe('Abdullah Hussien');
 
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth
+      () => document.documentElement.scrollWidth <= window.innerWidth,
     );
     expect(overflow).toBe(true);
 
@@ -47,7 +47,6 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
       const impactTop = await page.locator('#impact').evaluate((el) => el.getBoundingClientRect().top);
       expect(impactTop).toBeLessThanOrEqual(820);
 
-      // Unified sticky showcase + compact Bento dossier keeps total scroll tight.
       const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
       expect(docHeight).toBeLessThanOrEqual(5500);
     }
@@ -59,13 +58,21 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
       expect(emailBottom).toBeLessThanOrEqual(760);
 
       const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-      expect(docHeight).toBeLessThanOrEqual(5800);
+      expect(docHeight).toBeLessThanOrEqual(6400);
+
+      // All 4 headline metrics are visible on 390x844
+      const visibleMetrics = await page.locator('#impact li:visible').count();
+      expect(visibleMetrics).toBe(4);
 
       // Status dot in About must be 6x6 (not squished)
       const dotBox = await page.getByTestId('current-role-dot').boundingBox();
       expect(dotBox).not.toBeNull();
       expect(Math.round(dotBox!.width)).toBe(6);
       expect(Math.round(dotBox!.height)).toBe(6);
+
+      // Adwat AI Platform full text must be readable (not line-clamped)
+      const platformCard = page.locator('[data-work-card="adwat-ai-platform"]');
+      await expect(platformCard).toContainText('660 unit and 135 end-to-end tests');
 
       // Contact email must never end any wrapped line with <= 3 characters
       const minLineLen = await page.getByTestId('contact-email').evaluate((el) => {
@@ -115,14 +122,16 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
     expect(errors).toEqual([]);
   });
 
-  test('scrolling morphs the name into the unified work cockpit, switches 3D project scenes without layout shift, and opens the slide-over spec drawer', async ({
+  test('unified 3D cockpit morphs cleanly, manages drawer history without Back-button loop, and returns to top from footer', async ({
     page,
   }, testInfo) => {
     const errors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
+    page.on('pageerror', (err) => errors.push(err.message));
 
+    await page.goto('/?ref=initial');
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await expect(page.locator('#top')).toHaveAttribute('data-stage', 'hero');
@@ -133,7 +142,7 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
     });
     await expect(page.locator('#top')).toHaveAttribute('data-stage', 'net');
 
-    // Scroll further down: verify projects step automatically on vertical scroll!
+    // Scroll further down: verify projects step automatically on vertical scroll.
     await page.evaluate(() => {
       window.scrollTo({ top: Math.round(window.innerHeight * 1.45), behavior: 'instant' });
     });
@@ -143,32 +152,39 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
 
     const metrics = () =>
       page.evaluate(() => ({
-        doc: document.documentElement.scrollHeight,
         overflow: document.documentElement.scrollWidth > window.innerWidth,
       }));
-    const baseline = await metrics();
-    expect(baseline.overflow).toBe(false);
+    expect((await metrics()).overflow).toBe(false);
 
     if (testInfo.project.name === 'desktop' || testInfo.project.name === 'reduced-motion') {
       await page.locator('#work button:visible', { hasText: 'GoCare Recommender' }).first().click();
       expect((await metrics()).overflow).toBe(false);
 
-      await page.locator('#work button:visible', { hasText: 'AniBot' }).first().click();
-      expect((await metrics()).overflow).toBe(false);
-
       await page.locator('#work a:visible', { hasText: 'Show more details' }).first().click();
-      await expect(page).toHaveURL(/\/work\/anibot\/$/);
-      const drawer = page.getByRole('dialog', { name: 'AniBot' });
+      await expect(page).toHaveURL(/\/work\/gocare-recommender\/$/);
+      const drawer = page.getByRole('dialog');
       await expect(drawer).toBeVisible();
 
-      await page.keyboard.press('Escape');
+      // Switch inside drawer via Next -> Close -> Browser Back must NOT re-open the drawer.
+      await drawer.getByRole('link', { name: /LLM Council v2/i }).first().click();
+      await expect(page).toHaveURL(/\/work\/llm-council\/$/);
+      await drawer.getByRole('button', { name: /Close project details/i }).click();
       await expect(drawer).toBeHidden();
-      await expect(page).toHaveURL(/\/#work$/);
+      await expect(page).toHaveURL(/\/$/);
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\?ref=initial/);
+      await expect(drawer).toBeHidden();
     } else {
-      // Mobile: tap visible project pill
       await page.locator('#work button:visible', { hasText: 'AniBot' }).first().click();
-      expect((await metrics()).overflow).toBe(false);
+      await expect(page.locator('[data-work-card="anibot"]')).toHaveAttribute('data-active', 'true');
     }
+
+    // Footer "Back to top" must return to y = 0 (not trapped mid-page)
+    await page.locator('footer a', { hasText: 'Back to top' }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), { timeout: 3000 })
+      .toBeLessThan(40);
 
     expect(errors).toEqual([]);
   });
@@ -216,6 +232,69 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
     expect(errors).toEqual([]);
   });
 
+  test('AskSheet closes cleanly when clicking internal #about links', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'AskSheet hash-link flow runs once on desktop');
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+
+    await page.goto('/');
+    await page.getByRole('button', { name: /Ask me anything/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Ask about me' });
+    await expect(dialog).toBeVisible();
+
+    const input = dialog.getByRole('textbox', { name: /ask a question about abdullah/i });
+    await input.fill('What is your tech stack?');
+    await input.press('Enter');
+
+    await dialog.getByRole('link', { name: 'All skills' }).click();
+    await expect(dialog).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('handles unknown fallback routes cleanly with zero hydration errors', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Fallback 404 route check runs once on desktop');
+    const errors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.goto('/does-not-exist');
+    await expect(page.locator('h1')).toHaveText('Page not found');
+    await expect.poll(() => page.title()).toContain('Page not found');
+    expect(errors).toEqual([]);
+  });
+
+  test('maintains zero horizontal overflow and zero hidden truncation across 1280x720, 1024x768, and 360x640', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'Cross-viewport matrix runs once from desktop project');
+    for (const vp of [
+      { width: 1280, height: 720 },
+      { width: 1024, height: 768 },
+      { width: 360, height: 640 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto('/');
+      await page.waitForLoadState('networkidle');
+      const overflowHero = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      expect(overflowHero, `${vp.width}x${vp.height} hero`).toBe(true);
+
+      await page.evaluate(() => {
+        window.scrollTo({ top: Math.round(window.innerHeight * 0.9), behavior: 'instant' });
+      });
+      await expect(page.locator('#top')).toHaveAttribute('data-stage', 'net');
+
+      await page.locator('#work button:visible', { hasText: 'Adwat AI Platform' }).first().click();
+      await expect(page.locator('#work')).toContainText('660 unit and 135 end-to-end tests');
+
+      const overflowCockpit = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      expect(overflowCockpit, `${vp.width}x${vp.height} cockpit`).toBe(true);
+    }
+  });
+
   test('renders print stylesheet with white background on case study page', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'Print check runs once on desktop');
     const errors: string[] = [];
@@ -244,7 +323,7 @@ test.describe('Home, first screen, name-to-network stage, and case studies', () 
           href: a.getAttribute('href') ?? '',
           target: a.getAttribute('target') ?? '',
           rel: a.getAttribute('rel') ?? '',
-        }))
+        })),
       );
       for (const link of links) {
         if (link.target === '_blank') {

@@ -12,7 +12,7 @@
  *   particles show on every machine.
  */
 
-import { HALO_ID } from './scenes';
+import { HALO_ID } from './networkScene';
 import { GL_ATTRS } from './webgl';
 
 export const MAX_LAYERS = 6;

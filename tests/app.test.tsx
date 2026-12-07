@@ -101,7 +101,7 @@ describe('Portfolio v8 application', () => {
       await user.click(moreDetailsLinks[0]);
 
       expect(window.location.pathname).toBe('/work/anibot/');
-      const drawer = screen.getByRole('dialog', { name: 'AniBot' });
+      const drawer = await screen.findByRole('dialog', { name: 'AniBot' });
       expect(drawer).toHaveAttribute('open');
 
       await user.click(within(drawer).getByRole('button', { name: /Close project details/i }));
@@ -131,7 +131,7 @@ describe('Portfolio v8 application', () => {
       render(<App path="/" />);
 
       await user.click(screen.getByRole('button', { name: /Ask me anything/i }));
-      const dialog = screen.getByRole('dialog', { name: 'Ask about me' });
+      const dialog = await screen.findByRole('dialog', { name: 'Ask about me' });
       const input = within(dialog).getByRole('textbox', { name: /ask a question about abdullah/i });
 
       await user.type(input, 'are you open to relocation?{Enter}');

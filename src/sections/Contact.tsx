@@ -1,6 +1,8 @@
 import { ArrowDownToLine, ArrowUpRight, Check, Copy } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { PROFILE } from '../data/profile';
 import type { CopyState } from '../lib/hooks';
+import { prefersReducedMotion } from '../lib/motion';
 
 export interface ContactProps {
   copyState: CopyState;
@@ -120,6 +122,18 @@ export function Contact({ copyState, onCopyEmail }: ContactProps) {
 
 export function Footer() {
   const year = typeof __BUILD_YEAR__ === 'number' ? __BUILD_YEAR__ : 2026;
+
+  const handleBackToTop = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      if (window.location.hash) {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      }
+    }
+  };
+
   return (
     <footer role="contentinfo" className="relative z-10 border-t border-[var(--line)] bg-bg/85 backdrop-blur-sm">
       <div className="mx-auto flex max-w-[1240px] flex-col gap-3 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 font-mono text-xs text-fg-3 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-6">
@@ -131,11 +145,15 @@ export function Footer() {
             href={PROFILE.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ulink hover:text-fg"
+            className="tap-target ulink inline-flex items-center hover:text-fg"
           >
             Site source
           </a>
-          <a href="#top" className="ulink hover:text-fg">
+          <a
+            href="#top"
+            onClick={handleBackToTop}
+            className="tap-target ulink inline-flex items-center hover:text-fg"
+          >
             Back to top
           </a>
         </div>

@@ -2,9 +2,9 @@ import { ANSWERS, type AnswerEntry } from '../data/answers';
 import { rank, tokenize, type SearchDoc } from './tfidf';
 
 /**
- * "Ask the network": retrieval, not generation. The question and every
- * answer's question + phrasings are normalized (stop words dropped, a light
- * plural strip), then ranked with the same TF-IDF cosine used by Lab A.
+ * "Ask about me": retrieval, not generation. Ranks English queries against each
+ * entry's normalized English corpus and Arabic queries against its Arabic phrasings,
+ * returning 1.00 cosine when the normalized query matches a canonical question/chip.
  */
 
 export interface AskResult {
@@ -12,7 +12,7 @@ export interface AskResult {
   entry: AnswerEntry | null;
   /** Cosine similarity of the best match, computed live (0 when nothing matched). */
   score: number;
-  /** Second-best entry, offered as "or did you mean". */
+  /** Second-best entry, offered as "Closest thing I know about". */
   runnerUp: AnswerEntry | null;
 }
 
@@ -43,25 +43,61 @@ export function normalizeQuery(text: string): string {
     .join(' ');
 }
 
-let docs: SearchDoc[] | null = null;
-function corpus(): SearchDoc[] {
-  if (!docs) {
-    docs = ANSWERS.map((a) => ({
-      id: a.id,
-      title: normalizeQuery(`${a.question} ${a.phrasings}`),
-      lang: 'en' as const,
-    }));
+let enDocs: SearchDoc[] | null = null;
+let arDocs: SearchDoc[] | null = null;
+let exactMap: Map<string, string> | null = null;
+
+function ensureIndexes() {
+  if (enDocs && arDocs && exactMap) return { enDocs, arDocs, exactMap };
+  const en: SearchDoc[] = [];
+  const ar: SearchDoc[] = [];
+  const exact = new Map<string, string>();
+
+  for (const a of ANSWERS) {
+    const qNorm = normalizeQuery(a.question);
+    if (qNorm) exact.set(qNorm, a.id);
+    if (a.chip) {
+      const chipNorm = normalizeQuery(a.chip);
+      if (chipNorm) exact.set(chipNorm, a.id);
+    }
+
+    const allTokens = normalizeQuery(`${a.question} ${a.phrasings.replace(/\|/g, ' ')}`).split(' ').filter(Boolean);
+    const enTokens = allTokens.filter((t) => !/[\u0600-\u06FF]/.test(t));
+    const arTokens = allTokens.filter((t) => /[\u0600-\u06FF]/.test(t));
+
+    if (enTokens.length > 0) en.push({ id: a.id, title: enTokens.join(' '), lang: 'en' });
+    if (arTokens.length > 0) ar.push({ id: a.id, title: arTokens.join(' '), lang: 'ar' });
   }
-  return docs;
+
+  enDocs = en;
+  arDocs = ar;
+  exactMap = exact;
+  return { enDocs: en, arDocs: ar, exactMap: exact };
 }
 
 export function askNetwork(query: string): AskResult {
   const cleaned = normalizeQuery(query);
   if (!cleaned) return { query, entry: null, score: 0, runnerUp: null };
-  const ranked = rank(cleaned, corpus());
+
+  const { enDocs: en, arDocs: ar, exactMap: exact } = ensureIndexes();
+  const hasArabic = /[\u0600-\u06FF]/.test(cleaned);
+  const ranked = rank(cleaned, hasArabic ? ar : en);
+  const exactId = exact.get(cleaned);
+
+  const byId = (id: string | undefined) => ANSWERS.find((a) => a.id === id) ?? null;
+
+  if (exactId) {
+    const second = ranked.find((r) => r.id !== exactId);
+    return {
+      query,
+      entry: byId(exactId),
+      score: 1,
+      runnerUp: second && second.score >= MIN_SCORE ? byId(second.id) : null,
+    };
+  }
+
   const best = ranked[0];
   const second = ranked[1];
-  const byId = (id: string | undefined) => ANSWERS.find((a) => a.id === id) ?? null;
   if (!best || best.score < MIN_SCORE) {
     return { query, entry: null, score: best?.score ?? 0, runnerUp: byId(best?.id) };
   }

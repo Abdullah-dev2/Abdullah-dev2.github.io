@@ -103,6 +103,7 @@ export function Work({
   const visibleItems = useMemo(() => WORK_ITEMS.filter((item) => matches(item.layers)), [matches]);
   const spotlight = useMemo(() => WORK_ITEMS.filter((w) => w.tier === 'spotlight'), []);
   const moreBuilds = useMemo(() => WORK_ITEMS.filter((w) => w.tier === 'more'), []);
+  const hasVisibleMore = useMemo(() => moreBuilds.some((m) => matches(m.layers)), [moreBuilds, matches]);
 
   const activeItem = activeScene > 0 ? WORK_ITEMS[activeScene - 1] : undefined;
   const activeFilterIdx = activeLayer === 'all' ? -1 : PIPELINE_LAYERS.findIndex((l) => l.id === activeLayer);
@@ -167,10 +168,10 @@ export function Work({
       aria-labelledby="work-heading"
       onKeyDown={onKeyDown}
       onFocusCapture={onFocusSection}
-      className="showcase-layer showcase-work relative z-10 flex min-h-[calc(100svh-3.5rem-1px)] flex-col justify-between py-2.5 sm:min-h-[calc(100svh-4rem-1px)] sm:py-4 lg:py-6"
+      className="cockpit-work showcase-layer showcase-work relative z-10 flex min-h-[calc(100svh-3.5rem-1px)] flex-col justify-between py-2.5 sm:min-h-[calc(100svh-4rem-1px)] sm:py-4 lg:py-6"
     >
       <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col justify-between px-3.5 sm:px-8">
-        {/* Top bar: full heading on desktop, ultra-compact pill strip on mobile so 3D particles get ~490px open room */}
+        {/* Top bar: full heading on desktop, ultra-compact pill strip on mobile so 3D particles get open room */}
         <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-6" data-panel>
           <div className="sr-only lg:not-sr-only">
             <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-accent">
@@ -247,7 +248,7 @@ export function Work({
 
         {/* ==================== UNIFIED RESPONSIVE COCKPIT ==================== */}
         <div className="mt-1.5 flex flex-1 flex-col justify-between lg:mt-4 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-8">
-          {/* Mobile Single-Row Project Indicator Pills (< 1024px) */}
+          {/* Mobile Single-Row Project Indicator Tabs (< 1024px) */}
           <div
             ref={pillBarRef}
             data-panel
@@ -261,10 +262,10 @@ export function Work({
               aria-pressed={activeScene === 0}
               onClick={() => onSelectScene(0)}
               className={[
-                'tap-target inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition-colors',
+                'tap-target inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors',
                 activeScene === 0
                   ? 'border-accent bg-accent text-bg'
-                  : 'border-[var(--line-strong)] bg-bg/75 text-fg-2 backdrop-blur-sm',
+                  : 'border-[var(--line)] bg-raise/75 text-fg-2 backdrop-blur-sm',
               ].join(' ')}
             >
               <Layers className="h-3 w-3" aria-hidden="true" />
@@ -279,10 +280,10 @@ export function Work({
                 aria-pressed={activeScene === item.scene}
                 onClick={() => onSelectScene(item.scene)}
                 className={[
-                  'tap-target inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition-colors',
+                  'tap-target inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors',
                   activeScene === item.scene
                     ? 'border-accent bg-raise-2 text-fg'
-                    : 'border-[var(--line)] bg-bg/75 text-fg-2 backdrop-blur-sm',
+                    : 'border-[var(--line)] bg-raise/75 text-fg-2 backdrop-blur-sm',
                 ].join(' ')}
               >
                 <span className="font-mono text-[10px] text-accent tabular">{String(idx + 1).padStart(2, '0')}</span>
@@ -294,7 +295,7 @@ export function Work({
           {/* Desktop Left Rail: 6-Layer Network Overview + 5 Spotlight + 3 More Builds (>= 1024px) */}
           <div
             data-panel
-            className="hidden flex-col justify-between rounded-2xl border border-[var(--line-strong)] bg-bg/80 p-3.5 backdrop-blur-md lg:col-span-4 lg:flex"
+            className="cockpit-rail hidden flex-col justify-between rounded-2xl border border-[var(--line-strong)] bg-bg/80 p-3.5 backdrop-blur-md lg:col-span-4 lg:flex"
           >
             <div>
               <button
@@ -315,7 +316,7 @@ export function Work({
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-fg-3">Hub</span>
               </button>
 
-              <p className="mt-3 px-1 font-mono text-[11px] uppercase tracking-[0.12em] text-fg-3">
+              <p className="mt-2.5 px-1 font-mono text-[11px] uppercase tracking-[0.12em] text-fg-3">
                 Spotlight systems
               </p>
               <ul className="mt-1 space-y-1">
@@ -374,7 +375,10 @@ export function Work({
                 })}
               </ul>
 
-              <p className="mt-3 px-1 font-mono text-[11px] uppercase tracking-[0.12em] text-fg-3">
+              <p
+                hidden={!hasVisibleMore}
+                className="mt-2.5 px-1 font-mono text-[11px] uppercase tracking-[0.12em] text-fg-3"
+              >
                 More builds
               </p>
               <ul className="mt-1 space-y-1">
@@ -464,7 +468,7 @@ export function Work({
             {/* Desktop Docked Frosted Inspector Card (>= 1024px) */}
             <div
               data-panel
-              className="hidden rounded-2xl border border-[var(--line-strong)] bg-bg/86 p-4 backdrop-blur-md sm:p-5 lg:block"
+              className="cockpit-dock hidden rounded-2xl border border-[var(--line-strong)] bg-bg/86 p-4 backdrop-blur-md sm:p-5 lg:block"
             >
               {!activeItem ? (
                 <div key="hub-inspector" className="panel-in">
@@ -617,7 +621,7 @@ export function Work({
               data-panel
               onTouchStart={onCardTouchStart}
               onTouchEnd={onCardTouchEnd}
-              className="space-y-3 lg:hidden"
+              className="cockpit-deck space-y-3"
             >
               <div
                 data-deck-card
@@ -707,11 +711,21 @@ export function Work({
                   </div>
 
                   <h3 className="mt-1 font-display text-base font-bold leading-snug text-fg sm:text-lg">{item.title}</h3>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-2 sm:text-[13px]">
+                  <p
+                    className={[
+                      'mt-0.5 text-xs leading-relaxed text-fg-2 sm:text-[13px]',
+                      item.hasCaseStudy ? 'line-clamp-2' : '',
+                    ].join(' ')}
+                  >
                     <TextWithTerms text={item.plain} used={mobileTerms} />
                   </p>
                   {item.facts ? (
-                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-fg-3">
+                    <p
+                      className={[
+                        'mt-0.5 text-[11px] leading-relaxed text-fg-3',
+                        item.hasCaseStudy ? 'line-clamp-2' : '',
+                      ].join(' ')}
+                    >
                       <TextWithTerms text={item.facts} used={mobileTerms} />
                     </p>
                   ) : null}

@@ -36,25 +36,36 @@ export interface FieldCanvasProps {
  */
 export function stageLayout(w: number, h: number, mode: StageMode = 'cockpit'): LatentLayout {
   const aspect = w / Math.max(1, h);
+  const isDesktop =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1024px)').matches
+      : w >= 1024;
+
   if (mode === 'ambient') {
     return {
-      cx: w >= 1024 ? 0.3 : 0,
+      cx: isDesktop ? 0.3 : 0,
       cy: -0.04,
-      height: Math.min(1.38, (w >= 1024 ? 0.72 : 1.02) * aspect),
+      height: Math.min(1.38, (isDesktop ? 0.72 : 1.02) * aspect),
     };
   }
-  if (w >= 1024) {
+  if (isDesktop) {
+    const topReserve = h < 700 ? 74 : 92;
+    const botReserve = h < 700 ? 196 : 212;
+    const boxH = Math.max(220, h - topReserve - botReserve);
+    const midY = topReserve + boxH * 0.5;
+    const cy = 1 - (2 * midY) / Math.max(1, h);
+    const hVert = (boxH / Math.max(1, h)) * 1.56;
     return {
       cx: 0.28,
-      cy: 0.08,
-      height: Math.min(1.02, 0.52 * aspect),
+      cy,
+      height: Math.min(1.02, hVert, 0.52 * aspect),
     };
   }
-  // Mobile/tablet cockpit: generous open particle band between compact top strip (~62px) and bottom card (~236px).
-  const topReserve = w < 640 ? 64 : 76;
+  // Mobile/tablet cockpit: generous open particle band between compact top strip and bottom card.
+  const topReserve = w < 640 ? 68 : 78;
   const botReserve = w < 640 ? 236 : 230;
-  const boxH = Math.max(190, h - topReserve - botReserve);
-  const midY = topReserve + boxH / 2;
+  const boxH = Math.max(185, h - topReserve - botReserve);
+  const midY = topReserve + boxH * 0.5;
   const cy = 1 - (2 * midY) / Math.max(1, h);
   const hVert = (boxH / Math.max(1, h)) * 1.62;
   const hHoriz = aspect * 1.12;
@@ -81,8 +92,8 @@ const LABELS: LabelDef[] = [
     content: layer.index,
   })),
   // Scene 1: GoCare Recommender
-  { key: 'rec-in', scenes: [1], anchor: 'recIn', align: 'above', tone: 'chip', content: 'AR + EN queries' },
-  { key: 'rec-out', scenes: [1], anchor: 'recOut', align: 'above', tone: 'accent', content: '4.6 ms · 214 req/s' },
+  { key: 'rec-in', scenes: [1], anchor: 'recIn', align: 'left-top', tone: 'chip', content: 'AR + EN queries' },
+  { key: 'rec-out', scenes: [1], anchor: 'recOut', align: 'right-top', tone: 'accent', content: '4.6 ms · 214 req/s' },
   {
     key: 'rec-twin',
     scenes: [1],
@@ -91,7 +102,10 @@ const LABELS: LabelDef[] = [
     tone: 'chip',
     content: (
       <>
-        serum <span className="text-fg-3">/</span> <span lang="ar">سيروم</span>
+        serum <span className="text-fg-3">/</span>{' '}
+        <bdi lang="ar" dir="rtl">
+          سيروم
+        </bdi>
       </>
     ),
   },
@@ -176,12 +190,34 @@ export function FieldCanvas({
           const el = labelRefs.current[i];
           if (el) labels.push({ el, scenes: def.scenes, anchor: def.anchor, layer: def.layer });
         });
+        const getBounds = () => {
+          if (modeRef.current !== 'cockpit') return null;
+          const cw = canvas.clientWidth || window.innerWidth;
+          const ch = canvas.clientHeight || window.innerHeight;
+          const desktop =
+            typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1024px)').matches : cw >= 1024;
+          if (desktop) {
+            return {
+              left: cw * 0.34,
+              top: ch < 700 ? 66 : 82,
+              right: cw - 8,
+              bottom: ch - (ch < 700 ? 190 : 206),
+            };
+          }
+          return {
+            left: 6,
+            top: cw < 640 ? 64 : 74,
+            right: cw - 6,
+            bottom: ch - (cw < 640 ? 228 : 222),
+          };
+        };
         const created = mod.createLatentField({
           canvas,
           reducedMotion: prefersReducedMotion(),
           layers: PIPELINE_LAYERS,
           labels,
           layout: (w, h) => stageLayout(w, h, modeRef.current),
+          bounds: getBounds,
           name: () => callbacks.current.measureName(canvas),
           onNameReady: (built) => callbacks.current.onNameReady(built, created.count),
           onIntro: (p) => callbacks.current.onIntro(p),

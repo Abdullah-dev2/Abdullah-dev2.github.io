@@ -25,15 +25,7 @@
 
 import { createRenderer, MAX_LAYERS, pickBackend, type FrameParams } from './fieldRenderer';
 import {
-  buildAgents,
-  buildAnibot,
-  buildCouncil,
-  buildFish,
-  buildHand,
-  buildNeoEval,
   buildNetwork,
-  buildPlatform,
-  buildRecommender,
   flowPoint,
   flowWrapped,
   LAYER_GAP,
@@ -45,9 +37,9 @@ import {
   type NetworkLayer,
   type Shape,
   type Token,
-} from './scenes';
+} from './networkScene';
 
-export type { NetworkLayer, Token } from './scenes';
+export type { NetworkLayer, Token } from './networkScene';
 
 export interface LatentLayout {
   /** Scene centre in clip space (-1..1). */
@@ -87,6 +79,8 @@ export interface LatentFieldConfig {
   tokens?: Token[];
   labels?: SceneLabel[];
   layout: (cssWidth: number, cssHeight: number) => LatentLayout;
+  /** Optional arena rectangle in canvas-relative CSS px for clamping floating scene labels. */
+  bounds?: () => { left: number; top: number; right: number; bottom: number } | null;
   /** Column under the pointer while the network is showing (-1 = none). */
   onFocus?: (layer: number) => void;
   /** A network column was clicked or tapped. */
@@ -120,6 +114,8 @@ export interface LatentField {
   setAmbient(value: number): void;
   /** Asks `layout` again and glides the scenes to the new place. */
   relayout(): void;
+  /** Projected CSS coordinates of each layer column on the canvas. */
+  getColumnPositions(): { x: number; y: number }[];
   destroy(): void;
 }
 
@@ -180,7 +176,7 @@ const INTERACTIVE = 'a, button, input, label, textarea, select, dialog, [popover
 const TEXTY = 'p, h2, h3, dl, li';
 
 export function createLatentField(config: LatentFieldConfig): LatentField {
-  const { canvas, reducedMotion, layers, layout, onFocus, onSelect, onAdvance, onIntro, onNameReady, onContextLost } =
+  const { canvas, reducedMotion, layers, layout, bounds, onFocus, onSelect, onAdvance, onIntro, onNameReady, onContextLost } =
     config;
   const labels = config.labels ?? [];
   const backend = pickBackend(canvas);
@@ -199,22 +195,36 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const { layerX } = built;
   const K = Math.min(layers.length, MAX_LAYERS);
 
-  const builders = [
-    buildRecommender,
-    buildCouncil,
-    buildNeoEval,
-    buildAgents,
-    buildFish,
-    buildPlatform,
-    buildAnibot,
-    buildHand,
-  ];
+  type BuilderFn = (c: number, r: () => number) => Shape;
+  let projectBuilders: BuilderFn[] | null = null;
+  let buildersPromise: Promise<void> | null = null;
+  let pendingScene: number | null = null;
+
   const shapes: (Shape | null)[] = Array.from({ length: SCENE_COUNT }, (_, idx) => (idx === 0 ? netShape : null));
+  const loadBuilders = () => {
+    if (projectBuilders || buildersPromise) return buildersPromise ?? Promise.resolve();
+    buildersPromise = import('./scenes')
+      .then((mod) => {
+        if (destroyed) return;
+        projectBuilders = mod.PROJECT_BUILDERS;
+        if (pendingScene !== null && pendingScene > 0) {
+          const target = pendingScene;
+          pendingScene = null;
+          applyScene(target);
+        }
+      })
+      .catch(() => undefined);
+    return buildersPromise;
+  };
   const ensureShape = (k: number): Shape => {
     const existing = shapes[k];
     if (existing) return existing;
-    const fn = builders[k - 1];
-    const shape = fn ? permuteShape(fn(count, mulberry32(77031 + k * 997)), perm) : netShape;
+    const fn = k > 0 && projectBuilders ? projectBuilders[k - 1] : undefined;
+    if (!fn) {
+      if (k > 0) void loadBuilders();
+      return netShape;
+    }
+    const shape = permuteShape(fn(count, mulberry32(77031 + k * 997)), perm);
     shapes[k] = shape;
     return shape;
   };
@@ -399,7 +409,10 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     if (namePos) {
       // Avoid re-sampling mid-scroll when only the mobile browser bar changes height.
       if (widthChanged || morph < 0.08) {
-        buildName();
+        if (buildName() && morph < 0.05 && introDone && namePos) {
+          pos.set(namePos);
+          vel.fill(0);
+        }
         nameDirty = false;
       } else {
         nameDirty = true;
@@ -628,9 +641,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     // every point converges on its place in the next one.
     const scatter = moving ? Math.pow(Math.sin(Math.PI * Math.min(1, bl * 1.15)), 1.4) * 0.62 : 0;
 
-    // Glide to a new layout (relayout), e.g. when a phone's panel opens.
-    if (lay.cx !== layTarget.cx || lay.cy !== layTarget.cy || lay.height !== layTarget.height) {
-      const le = instant() || singleShot ? 1 : Math.min(1, 0.08 * steps);
+      // Glide to a new layout (relayout), e.g. as the stage scrolls into its sticky frame.
+      if (lay.cx !== layTarget.cx || lay.cy !== layTarget.cy || lay.height !== layTarget.height) {
+        const le = instant() || singleShot ? 1 : Math.min(1, 0.24 * steps);
       lay.cx += (layTarget.cx - lay.cx) * le;
       lay.cy += (layTarget.cy - lay.cy) * le;
       lay.height += (layTarget.height - lay.height) * le;
@@ -656,8 +669,8 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       pitchTarget += Math.max(-0.16, Math.min(0.16, -(pny - lay.cy) * 0.18)) * par;
     }
     // The name faces the viewer square on (it must line up with the DOM text
-    // while they cross-fade); once formed it may tilt a little with the pointer.
-    const calm = 1 - nameG * (introDone ? 0.8 : 1);
+    // while they cross-fade); once formed it tilts very gently so edges never clip.
+    const calm = 1 - nameG * (introDone ? 0.92 : 1);
     yawTarget *= calm;
     pitchTarget *= calm;
     const ease = instant() || singleShot ? 1 : Math.min(1, 0.04 * steps);
@@ -677,6 +690,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     canvas.style.cursor = hoverFocus >= 0 ? 'pointer' : '';
     if (hoverFocus !== reportedFocus) {
       reportedFocus = hoverFocus;
+      if (typeof document !== 'undefined') {
+        document.body.style.cursor = hoverFocus >= 0 ? 'pointer' : '';
+      }
       onFocus?.(hoverFocus);
     }
     const effectiveFocus = externalFocus >= 0 ? externalFocus : hoverFocus;
@@ -954,26 +970,31 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       const lw = labelW[j];
       const lh = labelH[j];
       const align = label.el.dataset.align;
+      const b = bounds?.();
+      const bLeft = b ? Math.max(0, b.left) : 0;
+      const bTop = b ? Math.max(0, b.top) : 0;
+      const bRight = b ? Math.min(cssW, b.right) : cssW;
+      const bBottom = b ? Math.min(cssH, b.bottom) : cssH;
       const padX = 8;
       const padY = 6;
       let sx = rawX;
       let sy = rawY;
       if (lw > 0) {
-        if (align === 'left-top') sx = Math.min(cssW - padX - lw, Math.max(padX, rawX));
-        else if (align === 'right-top') sx = Math.min(cssW - padX, Math.max(padX + lw, rawX));
+        if (align === 'left-top') sx = Math.min(bRight - padX - lw, Math.max(bLeft + padX, rawX));
+        else if (align === 'right-top') sx = Math.min(bRight - padX, Math.max(bLeft + padX + lw, rawX));
         else {
           const half = lw * 0.5;
-          sx = Math.min(cssW - padX - half, Math.max(padX + half, rawX));
+          sx = Math.min(bRight - padX - half, Math.max(bLeft + padX + half, rawX));
         }
       }
       if (lh > 0) {
         if (align === 'above' || align === 'left-top' || align === 'right-top') {
-          sy = Math.min(cssH - padY, Math.max(padY + lh, rawY));
+          sy = Math.min(bBottom - padY, Math.max(bTop + padY + lh, rawY));
         } else if (align === 'center') {
           const halfH = lh * 0.5;
-          sy = Math.min(cssH - padY - halfH, Math.max(padY + halfH, rawY));
+          sy = Math.min(bBottom - padY - halfH, Math.max(bTop + padY + halfH, rawY));
         } else {
-          sy = Math.min(cssH - padY - lh, Math.max(padY, rawY));
+          sy = Math.min(bBottom - padY - lh, Math.max(bTop + padY, rawY));
         }
       }
       label.el.style.opacity = o.toFixed(3);
@@ -1043,12 +1064,22 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const inCanvas = (x: number, y: number) =>
     x >= rectLeft && x <= rectLeft + cssW && y >= rectTop && y <= rectTop + cssH;
 
+  const isUiOverlay = (target: Element | null) => {
+    if (target?.closest?.(INTERACTIVE)) return true;
+    if (typeof document === 'undefined') return false;
+    try {
+      return Boolean(document.querySelector('dialog[open], [popover]:popover-open'));
+    } catch {
+      return Boolean(document.querySelector('dialog[open]'));
+    }
+  };
+
   const onPointerMove = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return;
     pointerKind = 'mouse';
     pointerX = e.clientX;
     pointerY = e.clientY;
-    pointerInside = inCanvas(e.clientX, e.clientY);
+    pointerInside = !isUiOverlay(e.target as Element | null) && inCanvas(e.clientX, e.clientY);
   };
 
   /** A click or tap: scatter from the point, then open a column or move on. */
@@ -1217,7 +1248,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   prebuild = () => {
     if (prebuildStarted || destroyed) return;
     prebuildStarted = true;
-    void fontsReady.then(() => {
+    void Promise.all([fontsReady, loadBuilders()]).then(() => {
       if (!destroyed) whenIdle(() => buildLater(1));
     });
   };
@@ -1257,25 +1288,35 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     schedule();
   }
 
+  const applyScene = (scene: number) => {
+    const next = Math.min(SCENE_COUNT - 1, Math.max(0, Math.round(scene)));
+    if (destroyed) return;
+    if (next > 0 && !projectBuilders) {
+      pendingScene = next;
+      void loadBuilders();
+      return;
+    }
+    pendingScene = null;
+    const settled = sceneA === sceneB;
+    if (settled && next === sceneA) return;
+    if (!settled && next === sceneB) return;
+    // Interrupted mid-flight: continue from whichever scene dominates.
+    const from = settled ? sceneA : blend >= 0.5 ? sceneB : sceneA;
+    sceneA = from;
+    sceneB = next;
+    blend = 0;
+    if (from === next || instant()) sceneA = next;
+    uploadPair();
+    if (instant()) renderFrame(performance.now(), true);
+    else schedule();
+  };
+
   return {
     get count() {
       return activeCount;
     },
     setScene(scene: number) {
-      const next = Math.min(SCENE_COUNT - 1, Math.max(0, Math.round(scene)));
-      if (destroyed) return;
-      const settled = sceneA === sceneB;
-      if (settled && next === sceneA) return;
-      if (!settled && next === sceneB) return;
-      // Interrupted mid-flight: continue from whichever scene dominates.
-      const from = settled ? sceneA : blend >= 0.5 ? sceneB : sceneA;
-      sceneA = from;
-      sceneB = next;
-      blend = 0;
-      if (from === next || instant()) sceneA = next;
-      uploadPair();
-      if (instant()) renderFrame(performance.now(), true);
-      else schedule();
+      applyScene(scene);
     },
     setFocus(layer: number) {
       externalFocus = layer >= 0 && layer < K ? layer : -1;
@@ -1303,6 +1344,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       if (instant()) renderFrame(performance.now(), true);
       else schedule();
     },
+    getColumnPositions() {
+      return Array.from({ length: K }, (_, l) => ({ x: colScreen[l * 2], y: colScreen[l * 2 + 1] }));
+    },
     setMorph(value: number) {
       const next = Math.min(1, Math.max(0, value));
       if (destroyed || next === morphTarget) return;
@@ -1320,6 +1364,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     },
     destroy() {
       destroyed = true;
+      if (typeof document !== 'undefined') document.body.style.cursor = '';
       if (raf) cancelAnimationFrame(raf);
       channel?.port1.close();
       timers.forEach((id) => window.clearTimeout(id));

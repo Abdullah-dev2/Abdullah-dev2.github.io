@@ -87,12 +87,12 @@ test.describe('WebGL-off, engine-failure and JavaScript-disabled fallbacks', () 
     await expect(page.locator('h1')).toContainText('Abdullah');
     await expect(page.locator('#impact')).toBeVisible();
 
-    const hiddenCards = await page.evaluate(() => {
-      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-work-card]'));
-      return { total: cards.length, hidden: cards.filter((c) => c.hidden).length };
-    });
-    expect(hiddenCards.total).toBeGreaterThanOrEqual(7);
-    expect(hiddenCards.hidden).toBe(0);
+    const visibleCards = await page.locator('[data-work-card]').evaluateAll((els) => ({
+      total: els.length,
+      visible: els.filter((c) => !c.hidden && getComputedStyle(c).display !== 'none').length,
+    }));
+    expect(visibleCards.total).toBe(8);
+    expect(visibleCards.visible).toBe(8);
 
     // Case study diagram toggle works without JS
     await page.goto('http://localhost:4173/work/gocare-recommender/');

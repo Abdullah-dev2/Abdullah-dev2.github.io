@@ -22,16 +22,16 @@ export function About({ usedTerms }: AboutProps) {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="border-t border-[var(--line)] py-16 lg:py-24"
+      className="border-t border-[var(--line)] py-12 sm:py-16 lg:py-24"
     >
       <span id="summary" />
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4" data-reveal>
           <div>
             <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">Background</p>
             <h2
               id="about-heading"
-              className="mt-2 font-display text-[clamp(2.25rem,4.6vw,4rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg"
+              className="mt-2 font-display text-[clamp(2rem,8vw,4rem)] font-bold leading-[0.96] tracking-[-0.04em] text-fg sm:text-[clamp(2.25rem,4.6vw,4rem)]"
             >
               Experience, education and credentials
             </h2>
@@ -90,10 +90,13 @@ export function About({ usedTerms }: AboutProps) {
                       <TextWithTerms text={item.summary} used={usedTerms} />
                     </p>
                     {item.links && item.links.length > 0 ? (
-                      <ul className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs">
+                      <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] sm:mt-2 sm:gap-x-3.5 sm:gap-y-1 sm:text-xs">
                         {item.links.map((link) => (
                           <li key={link.href}>
-                            <a href={link.href} className="ulink text-fg hover:text-accent">
+                            <a
+                              href={link.href}
+                              className="ulink inline-flex items-center py-1 text-fg underline decoration-[var(--line-strong)] underline-offset-4 hover:text-accent sm:py-0 sm:no-underline"
+                            >
                               {link.label}
                             </a>
                           </li>
@@ -132,7 +135,7 @@ export function About({ usedTerms }: AboutProps) {
                     {item.internalHref ? (
                       <a
                         href={item.internalHref}
-                        className="ulink text-xs text-accent hover:text-accent-soft"
+                        className="ulink inline-flex items-center py-1 text-xs text-accent underline decoration-accent/40 underline-offset-4 hover:text-accent-soft sm:py-0 sm:no-underline"
                       >
                         Project page
                       </a>
@@ -142,7 +145,7 @@ export function About({ usedTerms }: AboutProps) {
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ulink inline-flex items-center gap-1 text-xs text-accent hover:text-accent-soft"
+                        className="ulink inline-flex items-center gap-1 py-1 text-xs text-accent underline decoration-accent/40 underline-offset-4 hover:text-accent-soft sm:py-0 sm:no-underline"
                       >
                         Verify
                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -170,7 +173,7 @@ export function About({ usedTerms }: AboutProps) {
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ulink inline-flex items-center gap-1 text-xs text-accent hover:text-accent-soft"
+                        className="ulink inline-flex items-center gap-1 py-1 text-xs text-accent underline decoration-accent/40 underline-offset-4 hover:text-accent-soft sm:py-0 sm:no-underline"
                       >
                         Verify
                         <ArrowUpRight className="h-3 w-3" aria-hidden="true" />

@@ -27,10 +27,10 @@ type Stage = 'hero' | 'between' | 'net';
 
 const TOTAL = PIPELINE_LAYERS.length;
 /** Scroll progress through the pinned stage → name/network morph. */
-const MORPH_FROM = 0.05;
-const MORPH_SPAN = 0.45;
+const MORPH_FROM = 0.04;
+const MORPH_SPAN = 0.42;
 /** Where to park the scroll when something asks for the network. */
-const NET_PROGRESS = 0.8;
+const NET_PROGRESS = 0.78;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** 7000 → "7,000" without Intl (its first use costs a long task on slow phones). */
@@ -97,7 +97,7 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
       const distance = section.offsetHeight - pin.offsetHeight;
       const p = distance > 0 ? clamp01((pinTop - section.getBoundingClientRect().top) / distance) : 0;
       section.style.setProperty('--p', p.toFixed(4));
-      const next: Stage = p < 0.2 ? 'hero' : p > 0.5 ? 'net' : 'between';
+      const next: Stage = p < 0.2 ? 'hero' : p > 0.46 ? 'net' : 'between';
       if (stageRef.current !== next) {
         stageRef.current = next;
         setStage(next);
@@ -284,15 +284,16 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
     () => (
       <Suspense fallback={null}>
         <div className="row-start-1 lg:col-span-5 lg:row-start-2">
-          <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">What I build</p>
-          <h2 className="mt-2 font-display text-[clamp(2.2rem,min(4.6vw,8svh),4.25rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg">
+          <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-accent sm:text-[13px]">What I build</p>
+          <h2 className="mt-1.5 font-display text-[clamp(1.85rem,min(8.5vw,5.2svh),2.75rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg sm:mt-2 sm:text-[clamp(2.2rem,min(4.6vw,8svh),4.25rem)]">
             Data in.
             <br />
             Measured answers out.
           </h2>
-          <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-fg-2 sm:text-base">
-            Every system I ship runs through the same five layers. Pick one, or click the network to step through
-            them.
+          <p className="mt-2 max-w-[40ch] text-[13.5px] leading-snug text-fg-2 sm:mt-3 sm:text-base sm:leading-relaxed">
+            Every system I ship runs through the same five layers. Pick one, or{' '}
+            <span className="hidden sm:inline">click</span>
+            <span className="sm:hidden">tap</span> the network to step through them.
           </p>
         </div>
         <div className="row-start-3 lg:col-span-5 lg:row-start-3 lg:mt-7">
@@ -356,20 +357,20 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
 
         {/* 1 · The hook: the name, the role, the way in. */}
         <div className="hero-layer" onFocus={onHeroFocus}>
-          <div className="mx-auto flex h-full max-w-[1240px] flex-col px-5 pb-5 pt-6 sm:px-8 sm:pb-7 lg:pt-[max(1.5rem,5svh)]">
+          <div className="mx-auto flex h-full max-w-[1240px] flex-col px-4 pb-3.5 pt-3.5 sm:px-8 sm:pb-7 sm:pt-6 lg:pt-[max(1.5rem,5svh)]">
             <p
-              className="rise flex items-center gap-2 text-[13px] text-fg-2 sm:text-sm"
+              className="rise flex items-center gap-2 text-[12.5px] text-fg-2 sm:text-sm"
               style={{ ['--d' as string]: '0ms' }}
             >
               <span aria-hidden="true" className="live-dot h-1.5 w-1.5 shrink-0 rounded-full bg-live" />
               {PROFILE.availabilityShort}
             </p>
 
-            <div className="flex flex-1 flex-col justify-center py-[max(0.75rem,2svh)]">
-              <div className="grid items-end gap-x-12 gap-y-5 xl:grid-cols-[auto_minmax(0,1fr)]">
+            <div className="flex flex-1 flex-col justify-center py-2 sm:py-[max(0.75rem,2svh)]">
+              <div className="grid items-end gap-x-12 gap-y-3 sm:gap-y-5 xl:grid-cols-[auto_minmax(0,1fr)]">
                 <h1
                   id="hero-name"
-                  className="hero-name font-display text-[clamp(4.25rem,min(21vw,17svh),8rem)] font-extrabold leading-[0.86] tracking-[-0.045em] text-fg sm:text-[clamp(5rem,min(15vw,21svh),13.5rem)]"
+                  className="hero-name font-display text-[clamp(2.85rem,min(19.5vw,10.5svh),5.25rem)] font-extrabold leading-[0.86] tracking-[-0.045em] text-fg sm:text-[clamp(5rem,min(15vw,21svh),13.5rem)]"
                 >
                   <span
                     ref={(el) => {
@@ -390,42 +391,44 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
                 </h1>
 
                 <div className="rise max-w-[34rem] xl:pb-[0.6rem]" style={{ ['--d' as string]: '80ms' }}>
-                  <p className="text-[17px] leading-snug text-fg sm:text-xl sm:leading-snug">{PROFILE.heroRole}</p>
-                  <p className="mt-2 text-[15px] leading-relaxed text-fg-2 sm:text-base">{PROFILE.heroValue}</p>
-                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <p className="text-[15.5px] leading-snug text-fg sm:text-xl sm:leading-snug">{PROFILE.heroRole}</p>
+                  <p className="mt-1.5 text-[14px] leading-relaxed text-fg-2 sm:mt-2 sm:text-base">{PROFILE.heroValue}</p>
+                  <div className="mt-3.5 flex flex-wrap items-center gap-1.5 sm:mt-5 sm:gap-2">
                     <a
                       href={PROFILE.resumePath}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="tap-target inline-flex h-11 items-center gap-1.5 rounded-full bg-accent px-5 text-sm font-semibold text-bg transition-colors hover:bg-accent-soft"
+                      className="tap-target inline-flex h-11 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-semibold text-bg transition-colors hover:bg-accent-soft sm:px-5"
                     >
                       View résumé
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     </a>
-                    <a
-                      href={`mailto:${PROFILE.email}`}
-                      className="tap-target inline-flex h-11 items-center gap-2 rounded-full border border-[var(--line-strong)] bg-bg/60 px-4 text-sm text-fg backdrop-blur-sm transition-colors hover:border-fg"
-                    >
-                      <Mail className="h-4 w-4" aria-hidden="true" />
-                      Email me
-                    </a>
-                    <button
-                      type="button"
-                      onClick={onCopyEmail}
-                      aria-label={copyState === 'copied' ? 'Email address copied' : 'Copy email address'}
-                      title={copyState === 'copied' ? 'Copied' : 'Copy email address'}
-                      className="tap-target inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-strong)] bg-bg/60 text-fg backdrop-blur-sm transition-colors hover:border-fg"
-                    >
-                      {copyState === 'copied' ? (
-                        <Check className="h-4 w-4 text-live" aria-hidden="true" />
-                      ) : (
-                        <Copy className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
+                    <span className="inline-flex items-center gap-1.5 sm:gap-2">
+                      <a
+                        href={`mailto:${PROFILE.email}`}
+                        className="tap-target inline-flex h-11 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-bg/60 px-3.5 text-sm text-fg backdrop-blur-sm transition-colors hover:border-fg sm:gap-2 sm:px-4"
+                      >
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                        Email me
+                      </a>
+                      <button
+                        type="button"
+                        onClick={onCopyEmail}
+                        aria-label={copyState === 'copied' ? 'Email address copied' : 'Copy email address'}
+                        title={copyState === 'copied' ? 'Copied' : 'Copy email address'}
+                        className="tap-target inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-strong)] bg-bg/60 text-fg backdrop-blur-sm transition-colors hover:border-fg"
+                      >
+                        {copyState === 'copied' ? (
+                          <Check className="h-4 w-4 text-live" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </span>
                     <button
                       type="button"
                       onClick={onAsk}
-                      className="tap-target inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm text-fg-2 transition-colors hover:text-fg"
+                      className="tap-target inline-flex h-11 items-center gap-2 rounded-full border border-[var(--line)] bg-bg/50 px-3.5 text-sm text-fg-2 backdrop-blur-sm transition-colors hover:border-[var(--line-strong)] hover:text-fg sm:border-transparent sm:bg-transparent sm:px-3 sm:backdrop-blur-none"
                     >
                       <MessageCircleQuestion className="h-4 w-4 text-accent" aria-hidden="true" />
                       Ask me anything
@@ -437,34 +440,44 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
               <p
                 aria-hidden="true"
                 className={[
-                  'hero-hint mt-4 text-[13px] text-fg-3 transition-opacity duration-700',
+                  'hero-hint mt-2.5 text-[12px] text-fg-3 transition-opacity duration-700 sm:mt-4 sm:text-[13px]',
                   particles && count > 0 ? 'opacity-100' : 'opacity-0',
                 ].join(' ')}
               >
-                <span className="text-accent">✦</span> This name is drawn with {withCommas(count)}{' '}
-                particles. <span className="hidden sm:inline">Move your cursor through it, or click it.</span>
-                <span className="sm:hidden">Drag across it, or tap it.</span>
+                <span className="text-accent">✦</span>{' '}
+                <span className="hidden sm:inline">
+                  This name is drawn with {withCommas(count)} particles. Move your cursor through it, or click it.
+                </span>
+                <span className="sm:hidden">{withCommas(count)} particles · Tap the name to scatter it.</span>
               </p>
             </div>
 
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-6">
-              <p aria-hidden="true" className="flex items-center gap-2 text-[13px] text-fg-3 md:hidden">
-                <ArrowDown className="h-3.5 w-3.5 text-accent" />
+            <div className="flex flex-col gap-3 sm:gap-5 md:flex-row md:items-end md:justify-between md:gap-6">
+              <a
+                href="#work"
+                onClick={(e) => {
+                  if (stage !== 'hero') return;
+                  e.preventDefault();
+                  scrollToProgress(NET_PROGRESS);
+                }}
+                className="hero-scroll-mobile inline-flex min-h-8 items-center gap-2 self-start text-[12.5px] text-fg-3 transition-colors hover:text-fg md:hidden"
+              >
+                <ArrowDown className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 Scroll: watch it become a network
-              </p>
+              </a>
               <ul
                 id="impact"
                 aria-label="Measured impact"
-                className="rise grid flex-1 grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-4 lg:gap-x-10"
+                className="rise grid flex-1 grid-cols-2 gap-x-4 gap-y-2.5 sm:gap-x-6 sm:gap-y-3 lg:grid-cols-4 lg:gap-x-10"
                 style={{ ['--d' as string]: '160ms' }}
               >
                 {proof.map((m, i) => (
                   <li key={m.label} className={i > 1 ? 'hidden lg:block' : ''}>
-                    <a href={m.href ?? '#work'} className="group block border-t border-[var(--line-strong)] pt-2.5">
-                      <span className="block font-display text-[clamp(1.35rem,2.3vw,2rem)] font-semibold leading-none tracking-[-0.03em] text-fg tabular transition-colors group-hover:text-accent">
+                    <a href={m.href ?? '#work'} className="group block border-t border-[var(--line-strong)] pt-2 sm:pt-2.5">
+                      <span className="block font-display text-[clamp(1.25rem,5vw,1.6rem)] font-semibold leading-none tracking-[-0.03em] text-fg tabular transition-colors group-hover:text-accent sm:text-[clamp(1.35rem,2.3vw,2rem)]">
                         {m.display}
                       </span>
-                      <span className="mt-1.5 block text-[13px] leading-snug text-fg-2">{m.label}</span>
+                      <span className="mt-1 block text-[12px] leading-snug text-fg-2 sm:mt-1.5 sm:text-[13px]">{m.label}</span>
                     </a>
                   </li>
                 ))}
@@ -487,13 +500,13 @@ export function HeroStage({ copyState, onCopyEmail, onFilterLayer, onAsk }: Hero
 
         {/* 2 · The network: what he builds, layer by layer. */}
         <div className="net-layer" onFocus={onNetFocus}>
-          <div className="mx-auto grid h-full max-w-[1240px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] px-5 pb-5 pt-5 sm:px-8 sm:pb-7 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:gap-x-8 lg:py-8">
+          <div className="mx-auto grid h-full max-w-[1240px] grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] px-4 pb-3.5 pt-3.5 sm:px-8 sm:pb-7 sm:pt-5 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)_auto_auto_minmax(0,1fr)] lg:gap-x-8 lg:py-8">
             {scene === 0 ? (
               netIntro
             ) : (
               <div
                 ref={panelRef}
-                className="row-start-3 max-h-[52svh] overflow-y-auto rounded-2xl border border-[var(--line-strong)] bg-bg/88 p-4 backdrop-blur-md [scrollbar-width:thin] sm:p-5 lg:col-span-5 lg:row-span-2 lg:row-start-2 lg:max-h-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+                className="row-start-3 max-h-[56svh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--line-strong)] bg-bg/90 p-3.5 backdrop-blur-md [scrollbar-width:thin] sm:p-5 lg:col-span-5 lg:row-span-2 lg:row-start-2 lg:max-h-none lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
               >
                 <ScenePanel layer={scene - 1} onBack={back} onOpen={openLayer} onStep={step} onFilter={onFilterLayer} />
               </div>

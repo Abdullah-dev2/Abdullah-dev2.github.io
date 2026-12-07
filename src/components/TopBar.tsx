@@ -40,7 +40,7 @@ export function TopBar({ isHome }: TopBarProps) {
           : 'border-[var(--line)]/60 bg-bg/85 backdrop-blur-sm',
       ].join(' ')}
     >
-      <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-4 px-5 sm:h-16 sm:px-8">
+      <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-3 px-4 sm:h-16 sm:gap-4 sm:px-8">
         <a
           href={isHome ? '#top' : '/'}
           className="tap-target inline-flex min-w-0 items-center font-display text-[22px] leading-none tracking-[-0.01em] text-fg transition-colors hover:text-accent"
@@ -76,12 +76,12 @@ export function TopBar({ isHome }: TopBarProps) {
         </div>
 
         {/* Mobile actions (< 768px): Résumé + native popover Menu */}
-        <div className="flex shrink-0 items-center gap-2 md:hidden">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:hidden">
           <a
             href={PROFILE.resumePath}
             target="_blank"
             rel="noopener noreferrer"
-            className="tap-target inline-flex h-11 items-center gap-1.5 rounded-full bg-fg px-4 text-sm font-medium text-bg transition-colors hover:bg-white"
+            className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full bg-fg px-3.5 text-sm font-medium text-bg transition-colors hover:bg-white sm:h-11 sm:px-4"
           >
             Résumé
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -90,7 +90,7 @@ export function TopBar({ isHome }: TopBarProps) {
             type="button"
             popoverTarget="site-menu"
             aria-label="Menu"
-            className="tap-target inline-flex h-11 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3.5 text-sm text-fg transition-colors hover:border-fg"
+            className="tap-target inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--line-strong)] px-3 text-sm text-fg transition-colors hover:border-fg sm:h-11 sm:px-3.5"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
             <span>Menu</span>
@@ -98,11 +98,11 @@ export function TopBar({ isHome }: TopBarProps) {
         </div>
       </div>
 
-      {/* Native mobile menu popover */}
+      {/* Native mobile menu popover anchored cleanly below the top bar */}
       <div
         id="site-menu"
         popover="auto"
-        className="m-auto w-[min(92vw,22rem)] rounded-2xl border border-[var(--line-strong)] bg-raise p-5 shadow-2xl md:hidden"
+        className="m-0 mx-auto mt-[calc(3.5rem+0.625rem)] w-[min(calc(100vw-2rem),22rem)] rounded-2xl border border-[var(--line-strong)] bg-raise p-4 shadow-2xl sm:mt-[calc(4rem+0.75rem)] sm:p-5 md:hidden"
       >
         <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
           <span className="font-mono text-xs uppercase tracking-[0.08em] text-fg-3">Navigation</span>
@@ -111,23 +111,52 @@ export function TopBar({ isHome }: TopBarProps) {
             popoverTarget="site-menu"
             popoverTargetAction="hide"
             aria-label="Close menu"
-            className="tap-target inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line)] text-fg-2 hover:text-fg"
+            className="tap-target inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] text-fg-2 hover:text-fg"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <nav aria-label="Mobile" className="mt-3 flex flex-col gap-1">
+        <nav aria-label="Mobile" className="mt-2.5 flex flex-col gap-1">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.label}
               href={hrefFor(item.hash)}
               onClick={closeMenu}
-              className="tap-target flex min-h-11 items-center rounded-xl px-3 text-base text-fg transition-colors hover:bg-raise-2"
+              className="tap-target flex min-h-11 items-center rounded-xl px-3 text-base font-medium text-fg transition-colors hover:bg-raise-2"
             >
               {item.label}
             </a>
           ))}
         </nav>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--line)] pt-3 text-xs text-fg-2">
+          <a
+            href={`mailto:${PROFILE.email}`}
+            onClick={closeMenu}
+            className="inline-flex min-h-9 items-center rounded-full border border-[var(--line)] px-3 text-fg transition-colors hover:border-[var(--line-strong)]"
+          >
+            Email
+          </a>
+          <a
+            href={PROFILE.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={closeMenu}
+            className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--line)] px-3 text-fg transition-colors hover:border-[var(--line-strong)]"
+          >
+            LinkedIn
+            <ArrowUpRight className="h-3 w-3 text-fg-3" aria-hidden="true" />
+          </a>
+          <a
+            href={PROFILE.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={closeMenu}
+            className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--line)] px-3 text-fg transition-colors hover:border-[var(--line-strong)]"
+          >
+            GitHub
+            <ArrowUpRight className="h-3 w-3 text-fg-3" aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </header>
   );

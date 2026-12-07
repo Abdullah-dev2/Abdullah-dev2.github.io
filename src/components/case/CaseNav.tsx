@@ -23,7 +23,7 @@ export function CaseNav({ prev, next }: CaseNavProps) {
           </span>
         </a>
       ) : (
-        <div />
+        <div className="hidden sm:block" />
       )}
 
       {next ? (

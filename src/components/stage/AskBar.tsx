@@ -53,7 +53,7 @@ export function AskBar({ busy, onAsk, autoFocus = false }: AskBarProps) {
         </label>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.14em] text-accent"
+          className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 font-mono text-[11px] uppercase tracking-[0.14em] text-accent"
         >
           Ask
         </span>
@@ -68,13 +68,13 @@ export function AskBar({ busy, onAsk, autoFocus = false }: AskBarProps) {
           autoFocus={autoFocus}
           placeholder={PLACEHOLDERS[hint]}
           onChange={(e) => setValue(e.target.value)}
-          className="h-12 w-full rounded-full border border-[var(--line-strong)] bg-bg/85 pl-[3.6rem] pr-14 text-[15px] text-fg backdrop-blur-md transition-colors placeholder:text-fg-3 hover:border-fg/40 focus:border-accent focus:outline-none focus-visible:outline-none"
+          className="h-12 w-full rounded-full border border-[var(--line-strong)] bg-bg/85 pl-[3.6rem] pr-14 text-base text-fg backdrop-blur-md transition-colors placeholder:text-fg-3 hover:border-fg/40 focus:border-accent focus:outline-none focus-visible:outline-none sm:text-[15px]"
         />
         <button
           type="submit"
           disabled={busy || value.trim().length === 0}
           aria-label="Send question"
-          className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-bg transition-[background-color,opacity] hover:bg-accent-soft disabled:opacity-40"
+          className="absolute right-1.5 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-bg transition-[background-color,opacity] hover:bg-accent-soft disabled:opacity-40"
         >
           {busy ? (
             <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -91,7 +91,7 @@ export function AskBar({ busy, onAsk, autoFocus = false }: AskBarProps) {
               type="button"
               disabled={busy}
               onClick={() => onAsk(a.question)}
-              className="tap-target inline-flex h-8 items-center rounded-full border border-[var(--line)] bg-bg/70 px-3 text-[13px] text-fg-2 backdrop-blur-sm transition-colors hover:border-[var(--line-strong)] hover:text-fg disabled:opacity-50"
+              className="inline-flex min-h-10 items-center rounded-full border border-[var(--line)] bg-bg/70 px-3 text-[13px] text-fg-2 backdrop-blur-sm transition-colors hover:border-[var(--line-strong)] hover:text-fg disabled:opacity-50 sm:min-h-8"
             >
               {a.chip ?? a.question}
             </button>

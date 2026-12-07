@@ -20,7 +20,7 @@ export function RecommenderDiagram() {
   const ownedId = `rec-owned-${uid}`;
 
   return (
-    <div className="rounded-2xl border border-[var(--line)] bg-raise/50 p-5">
+    <div className="rounded-2xl border border-[var(--line)] bg-raise/50 p-4 sm:p-5">
       <input
         type="radio"
         id={wholeId}

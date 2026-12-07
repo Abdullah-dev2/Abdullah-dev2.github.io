@@ -19,7 +19,7 @@ export function LayerList({ visited, hovered, buttonRefs, onOpen, onHover }: Lay
   return (
     <ol
       aria-label="Pipeline layers"
-      className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:block lg:overflow-visible lg:px-0 lg:pb-0"
+      className="flex flex-wrap gap-1.5 sm:gap-2 lg:block"
     >
       {PIPELINE_LAYERS.map((layer, i) => {
         const seen = visited.includes(i);
@@ -36,16 +36,16 @@ export function LayerList({ visited, hovered, buttonRefs, onOpen, onHover }: Lay
               onFocus={() => onHover(i)}
               onBlur={() => onHover(-1)}
               className={[
-                'group tap-target inline-flex h-11 items-center gap-2.5 rounded-full border px-4 text-left text-sm transition-colors',
+                'group tap-target inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 text-left text-[13px] transition-colors sm:h-11 sm:gap-2.5 sm:px-4 sm:text-sm',
                 'lg:flex lg:h-auto lg:w-full lg:gap-4 lg:rounded-none lg:border-0 lg:px-1 lg:py-3.5',
                 hovered === i
                   ? 'border-fg/50 bg-raise-2 text-fg lg:bg-transparent'
-                  : 'border-[var(--line-strong)] bg-bg/70 text-fg backdrop-blur-sm lg:bg-transparent',
+                  : 'border-[var(--line-strong)] bg-bg/75 text-fg backdrop-blur-sm lg:bg-transparent',
               ].join(' ')}
             >
               <span className="font-mono text-[11px] text-fg-3 tabular">{layer.index}</span>{' '}
-              <span className="flex items-center gap-2 font-medium lg:w-32 lg:text-[17px]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: layer.cssColor }} />
+              <span className="flex items-center gap-1.5 font-medium sm:gap-2 lg:w-32 lg:text-[17px]">
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: layer.cssColor }} />
                 {layer.name}
               </span>{' '}
               <span className="hidden flex-1 text-[15px] text-fg-2 transition-colors group-hover:text-fg lg:block">

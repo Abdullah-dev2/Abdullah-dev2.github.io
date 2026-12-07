@@ -43,7 +43,7 @@ export function FeaturedWork({ study, index, hidden = false, usedTerms }: Featur
       data-reveal
       data-work-card={study.slug}
       data-layers={study.layers.join(',')}
-      className="group relative grid gap-6 border-t border-[var(--line)] py-8 sm:py-10 lg:grid-cols-12 lg:gap-10"
+      className="group relative grid gap-5 border-t border-[var(--line)] py-7 sm:gap-6 sm:py-10 lg:grid-cols-12 lg:gap-10"
     >
       <div className="lg:col-span-7">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fg-3">
@@ -68,15 +68,15 @@ export function FeaturedWork({ study, index, hidden = false, usedTerms }: Featur
         </p>
       </div>
 
-      <div className="flex flex-col justify-between gap-6 lg:col-span-5">
+      <div className="flex flex-col justify-between gap-5 sm:gap-6 lg:col-span-5">
         {topResults.length > 0 ? (
-          <dl className="flex flex-wrap gap-x-10 gap-y-5 lg:flex-col lg:gap-y-6">
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-4 sm:gap-x-10 sm:gap-y-5 lg:flex lg:flex-col lg:gap-y-6">
             {topResults.map((res) => (
               <div key={res.label} className="flex flex-col">
-                <dt className="order-2 mt-1.5 max-w-[30ch] text-[13px] leading-snug text-fg-2">
+                <dt className="order-2 mt-1 max-w-[30ch] text-[12.5px] leading-snug text-fg-2 sm:mt-1.5 sm:text-[13px]">
                   <TextWithTerms text={res.label} used={usedTerms} />
                 </dt>
-                <dd className="order-1 font-display text-[clamp(2rem,3.6vw,3rem)] font-bold leading-none tracking-[-0.035em] text-fg tabular">
+                <dd className="order-1 font-display text-[clamp(1.6rem,6.5vw,2.2rem)] font-bold leading-none tracking-[-0.035em] text-fg tabular sm:text-[clamp(2rem,3.6vw,3rem)]">
                   {res.display}
                 </dd>
               </div>

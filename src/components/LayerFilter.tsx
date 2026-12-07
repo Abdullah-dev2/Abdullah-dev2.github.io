@@ -12,9 +12,9 @@ export interface LayerFilterProps {
 
 export function LayerFilter({ active, onChange, visibleCount, totalCount }: LayerFilterProps) {
   return (
-    <div className="mt-6">
+    <div className="mt-5 sm:mt-6">
       <div
-        className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden"
+        className="flex flex-wrap gap-1.5 sm:gap-2"
         role="group"
         aria-label="Filter work by pipeline stage"
       >
@@ -23,7 +23,7 @@ export function LayerFilter({ active, onChange, visibleCount, totalCount }: Laye
           aria-pressed={active === 'all'}
           onClick={() => onChange('all')}
           className={[
-            'tap-target inline-flex min-h-10 shrink-0 items-center rounded-full border px-3.5 text-sm transition-colors sm:px-4',
+            'tap-target inline-flex min-h-10 shrink-0 items-center rounded-full border px-3 text-[13px] transition-colors sm:px-4 sm:text-sm',
             active === 'all'
               ? 'border-accent bg-accent text-bg font-medium'
               : 'border-[var(--line)] bg-raise text-fg-2 hover:border-[var(--line-strong)] hover:text-fg',
@@ -41,7 +41,7 @@ export function LayerFilter({ active, onChange, visibleCount, totalCount }: Laye
               aria-pressed={pressed}
               onClick={() => onChange(layer.id)}
               className={[
-                'tap-target inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors sm:gap-2 sm:px-4',
+                'tap-target inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors sm:gap-2 sm:px-4 sm:text-sm',
                 pressed
                   ? 'border-accent bg-accent text-bg font-medium'
                   : 'border-[var(--line)] bg-raise text-fg-2 hover:border-[var(--line-strong)] hover:text-fg',

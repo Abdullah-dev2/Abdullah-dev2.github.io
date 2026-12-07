@@ -27,7 +27,7 @@ export function CaseStudyPage({ slug }: CaseStudyPageProps) {
   const hasDiagram = study.slug === 'gocare-recommender' || study.slug === 'llm-council';
 
   return (
-    <article id="top" className="mx-auto max-w-[920px] px-5 py-10 sm:px-8 lg:py-16">
+    <article id="top" className="mx-auto max-w-[920px] px-4 py-8 sm:px-8 sm:py-10 lg:py-16">
       <CaseHeader study={study} />
 
       <CaseSection id="one-sentence" title="In one sentence">

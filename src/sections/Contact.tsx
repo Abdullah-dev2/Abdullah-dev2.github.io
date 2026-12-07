@@ -12,9 +12,9 @@ export function Contact({ copyState, onCopyEmail }: ContactProps) {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="border-t border-[var(--line)] py-16 lg:py-24"
+      className="border-t border-[var(--line)] py-12 sm:py-16 lg:py-24"
     >
-      <div className="mx-auto grid max-w-[1240px] gap-6 px-5 sm:gap-10 sm:px-8 lg:grid-cols-12">
+      <div className="mx-auto grid max-w-[1240px] gap-6 px-4 sm:gap-10 sm:px-8 lg:grid-cols-12">
         <div className="lg:col-span-6" data-reveal>
           <h2
             id="contact-heading"
@@ -66,7 +66,7 @@ export function Contact({ copyState, onCopyEmail }: ContactProps) {
             </p>
           ) : null}
 
-          <ul className="mt-5 grid grid-cols-2 gap-2 text-sm">
+          <ul className="mt-5 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
             <li>
               <a
                 href={`mailto:${PROFILE.email}`}
@@ -119,7 +119,7 @@ export function Footer() {
   const year = typeof __BUILD_YEAR__ === 'number' ? __BUILD_YEAR__ : 2026;
   return (
     <footer role="contentinfo" className="border-t border-[var(--line)]">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-3 px-5 py-8 font-mono text-xs text-fg-3 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-3 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 font-mono text-xs text-fg-3 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-8">
         <p>
           © {year} {PROFILE.name} · {PROFILE.location}
         </p>

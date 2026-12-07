@@ -251,6 +251,8 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   let rectTop = 0;
   let cssW = 1;
   let cssH = 1;
+  let prevCssW = 0;
+  let nameDirty = false;
   let dpr = 1;
   let aspect = 1;
   let lay: LatentLayout = { cx: 0, cy: 0, height: 1.4 };
@@ -330,6 +332,8 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     nameAlpha: 1,
   };
   const aligns = labels.map((l) => alignTransform(l.el.dataset.align));
+  const labelW = new Float32Array(labels.length);
+  const labelH = new Float32Array(labels.length);
   const colScreen = new Float32Array(K * 2);
 
   const setRotation = () => {
@@ -375,27 +379,45 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     params.pointPx = pointPx;
     params.cx = lay.cx;
     params.cy = lay.cy;
-    // Letters read best with points about 2.8% of the font size.
+    // Letters read best with points about 2.5% of the font size.
     if (nameFontPx > 0) {
-      // Small names (phones) get fuller, brighter points so the letters read
-      // as solid shapes rather than static.
-      const namePx = Math.max(nameFontPx * 0.028, 3.2) * dpr;
-      params.nameSize = Math.min(2.4, Math.max(0.6, namePx / pointPx));
-      params.nameAlpha = nameFontPx < 120 ? 1.35 : 1;
+      // Small names (phones) get fuller, tighter points so the letters read
+      // cleanly as crisp shapes rather than static.
+      const namePx = Math.max(nameFontPx * 0.025, 2.35) * dpr;
+      params.nameSize = Math.min(2.2, Math.max(0.6, namePx / pointPx));
+      params.nameAlpha = nameFontPx < 100 ? 1.18 : 1;
+    }
+  };
+
+  const measureLabels = () => {
+    for (let j = 0; j < labels.length; j += 1) {
+      labelW[j] = labels[j].el.offsetWidth || 0;
+      labelH[j] = labels[j].el.offsetHeight || 0;
     }
   };
 
   const resize = () => {
     syncRect();
+    const widthChanged = Math.abs(cssW - prevCssW) > 1;
+    prevCssW = cssW;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.resize(cssW, cssH, dpr);
     layTarget = layout(cssW, cssH);
     lay = { ...layTarget };
     aspect = cssW / cssH;
     applyLayout();
+    measureLabels();
     scaleNow = scale;
     params.aspect = aspect;
-    if (namePos) buildName();
+    if (namePos) {
+      // Avoid re-sampling mid-scroll when only the mobile browser bar changes height.
+      if (widthChanged || morph < 0.08) {
+        buildName();
+        nameDirty = false;
+      } else {
+        nameDirty = true;
+      }
+    }
     if (instant()) renderFrame(performance.now(), true);
   };
 
@@ -472,21 +494,27 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     const r = mulberry32(9091);
     const unit = CAM_Z / (f * scale);
     const spanX = Math.max(1, x1 - x0);
-    for (let i = 0; i < count; i += 1) {
+    const dustQuota = Math.floor(count * 0.008);
+    const inkQuota = Math.max(1, count - dustQuota);
+    for (let k = 0; k < count; k += 1) {
+      // Write through `perm` so stratified pixel coverage stays uniform even if
+      // the frame governor halves `activeCount`.
+      const i = perm[k];
       const i3 = i * 3;
       let px: number;
       let py: number;
       let z: number;
-      if (r() < 0.015) {
-        // A few specks in the depth behind, so the screen never feels dead.
+      if (k < dustQuota) {
+        // Subtle specks in the depth behind so the canvas feels alive without speckling copy.
         px = r() * cssW;
         py = r() * cssH;
-        z = -0.6 - r() * 1.2;
+        z = -1.0 - r() * 1.1;
       } else {
-        const idx = ink[Math.floor(r() * n)];
+        const slot = k - dustQuota;
+        const idx = ink[Math.min(n - 1, Math.floor(((slot + r()) / inkQuota) * n))];
         px = x0 + (idx % w) + r();
         py = y0 + Math.floor(idx / w) + r();
-        z = (r() - 0.5) * 0.015;
+        z = (r() - 0.5) * 0.012;
       }
       const ndx = (px / cssW) * 2 - 1;
       const ndy = 1 - (py / cssH) * 2;
@@ -596,6 +624,10 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     else {
       morph += (morphTarget - morph) * Math.min(1, 0.16 * steps);
       if (Math.abs(morphTarget - morph) < 0.0005) morph = morphTarget;
+    }
+    if (nameDirty && namePos && morph < 0.08) {
+      buildName();
+      nameDirty = false;
     }
     const nameG = namePos ? 1 - smoothstep(0, 0.6, morph) : 0;
 
@@ -738,7 +770,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
     for (let i = 0; i < activeCount; i += 1) {
       const i3 = i * 3;
-      const raw = (elapsed - 0.35 - (nm ? nameDelay[i] : delay[i]) * 0.95) / 1.45;
+      const raw = (elapsed - 0.15 - (nm ? nameDelay[i] : delay[i]) * 0.75) / 1.1;
       const m = still ? 1 : easeInOutCubic(Math.min(1, Math.max(0, raw)));
       const t = !moving ? 0 : easeInOutCubic(Math.min(1, Math.max(0, bl * 1.6 - delay[i] * 0.6)));
 
@@ -907,13 +939,14 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
 
     // Intro progress for the HUD.
     if (!introDone) {
-      const p = still ? 1 : Math.min(1, Math.max(0, (elapsed - 0.35) / 2.4));
+      const p = still ? 1 : Math.min(1, Math.max(0, (elapsed - 0.15) / 1.85));
       onIntro?.(p);
       if (p >= 1) introDone = true;
     }
 
-    // Labels follow their anchor in whichever of their scenes is showing.
-    const intro = (still ? 1 : smoothstep(1.4, 2.4, elapsed)) * (namePos ? smoothstep(0.8, 1, morph) : 1);
+    // Labels follow their anchor in whichever of their scenes is showing,
+    // clamped inside the canvas so narrow screens never clip edge labels.
+    const intro = (still ? 1 : smoothstep(1.1, 1.9, elapsed)) * (namePos ? smoothstep(0.8, 1, morph) : 1);
     const fadeA = moving ? 1 - smoothstep(0, 0.3, bl) : 1;
     const fadeB = moving ? smoothstep(0.7, 1, bl) : 0;
     for (let j = 0; j < labels.length; j += 1) {
@@ -934,7 +967,36 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       }
       let o = weight * intro;
       if (label.layer !== undefined && anyFocus > 0.02) o *= 0.4 + 0.6 * focus[label.layer];
-      const [sx, sy] = project(anchor[0], anchor[1], anchor[2]);
+      if (labelW[j] === 0) {
+        labelW[j] = label.el.offsetWidth || 0;
+        labelH[j] = label.el.offsetHeight || 0;
+      }
+      const [rawX, rawY] = project(anchor[0], anchor[1], anchor[2]);
+      const lw = labelW[j];
+      const lh = labelH[j];
+      const align = label.el.dataset.align;
+      const padX = 8;
+      const padY = 6;
+      let sx = rawX;
+      let sy = rawY;
+      if (lw > 0) {
+        if (align === 'left-top') sx = Math.min(cssW - padX - lw, Math.max(padX, rawX));
+        else if (align === 'right-top') sx = Math.min(cssW - padX, Math.max(padX + lw, rawX));
+        else {
+          const half = lw * 0.5;
+          sx = Math.min(cssW - padX - half, Math.max(padX + half, rawX));
+        }
+      }
+      if (lh > 0) {
+        if (align === 'above' || align === 'left-top' || align === 'right-top') {
+          sy = Math.min(cssH - padY, Math.max(padY + lh, rawY));
+        } else if (align === 'center') {
+          const halfH = lh * 0.5;
+          sy = Math.min(cssH - padY - halfH, Math.max(padY + halfH, rawY));
+        } else {
+          sy = Math.min(cssH - padY - lh, Math.max(padY, rawY));
+        }
+      }
       label.el.style.opacity = o.toFixed(3);
       label.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) ${aligns[j]}`;
     }
@@ -990,18 +1052,21 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     pointerInside = inCanvas(e.clientX, e.clientY);
   };
 
-  /** A click: scatter from the point, then open a column or move on. */
-  const tapAt = (x: number, y: number, target: Element | null) => {
+  /** A click or tap: scatter from the point, then open a column or move on. */
+  const tapAt = (x: number, y: number, target: Element | null, isTouch = false) => {
     prebuild?.();
     if (!instant()) {
       const m = pointerToModel(x, y);
-      if (m) pendingBurst = [m[0], m[1], 0.16];
+      if (m) pendingBurst = [m[0], m[1], isTouch ? 0.22 : 0.16];
     }
     const col = columnAt(x, y);
     if (col >= 0) {
       onSelect?.(col);
       return;
     }
+    // On touch screens, tapping the hero name scatters particles in place
+    // instead of unexpectedly scroll-jumping the visitor away from the hero.
+    if (isTouch && morph < 0.5) return;
     if (!target?.closest?.(TEXTY)) onAdvance?.();
   };
 
@@ -1055,7 +1120,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
       Math.hypot(pointerX - touchStart.x, pointerY - touchStart.y) < 10 &&
       inCanvas(pointerX, pointerY)
     ) {
-      tapAt(pointerX, pointerY, target);
+      tapAt(pointerX, pointerY, target, true);
     }
     touchStart = null;
     pointerInside = false;

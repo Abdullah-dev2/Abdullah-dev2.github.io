@@ -37,9 +37,27 @@ export function stageLayout(w: number, h: number, panelOpen = false): LatentLayo
     // The copy column sits on the left, the network on the right.
     return { cx: 0.3, cy: -0.02, height: Math.min(1.28, 0.66 * aspect) };
   }
-  // Phones and tablets: headline on top, layer chips at the bottom; with a
-  // layer's panel open the scene moves up above it.
-  return { cx: 0, cy: panelOpen ? 0.42 : 0.0, height: Math.min(1.3, 1.2 * aspect) };
+  if (panelOpen) {
+    // Showcase the active layer scene cleanly above the bottom card panel.
+    const cardEst = Math.min(h * 0.56, w < 640 ? 355 : 370);
+    const topPad = 14;
+    const gap = 14;
+    const boxH = Math.max(150, h - cardEst - topPad - gap);
+    const midY = topPad + boxH / 2;
+    const cy = 1 - (2 * midY) / h;
+    const hVert = (boxH / h) * 1.65;
+    const hHoriz = aspect * 1.16;
+    return { cx: 0, cy, height: Math.min(1.15, hVert, hHoriz) };
+  }
+  // Network overview: center cleanly in the open band between intro copy and wrapped chips.
+  const topPad = w < 640 ? 178 : 205;
+  const botPad = w < 640 ? 116 : 96;
+  const boxH = Math.max(140, h - topPad - botPad);
+  const midY = topPad + boxH / 2;
+  const cy = 1 - (2 * midY) / h;
+  const hVert = (boxH / h) * 1.72;
+  const hHoriz = aspect * 1.18;
+  return { cx: 0, cy, height: Math.min(1.2, hVert, hHoriz) };
 }
 
 interface LabelDef {
@@ -84,10 +102,32 @@ const LABELS: LabelDef[] = [
   { key: 'bar-1', scenes: [4], anchor: 'bar-1', align: 'above', tone: 'accent', content: 'one model' },
   { key: 'bar-2', scenes: [4], anchor: 'bar-2', align: 'above', tone: 'quiet', content: '479' },
   { key: 'bar-3', scenes: [4], anchor: 'bar-3', align: 'above', tone: 'accent', content: '~2,000' },
-  { key: 'group-a', scenes: [4], anchor: 'group-a', tone: 'chip', content: 'LLM cost per answer' },
+  {
+    key: 'group-a',
+    scenes: [4],
+    anchor: 'group-a',
+    tone: 'chip',
+    content: (
+      <>
+        LLM cost<span className="hidden sm:inline"> per answer</span>
+      </>
+    ),
+  },
   { key: 'group-b', scenes: [4], anchor: 'group-b', tone: 'chip', content: 'automated tests' },
   { key: 'in', scenes: [5], anchor: 'in', align: 'center', tone: 'chip', content: 'requests in' },
-  { key: 'out', scenes: [5], anchor: 'out', align: 'center', tone: 'accent', content: 'answers out, 4.6 ms median' },
+  {
+    key: 'out',
+    scenes: [5],
+    anchor: 'out',
+    align: 'center',
+    tone: 'accent',
+    content: (
+      <>
+        answers out<span className="hidden sm:inline">, 4.6 ms median</span>
+        <span className="sm:hidden"> · 4.6 ms</span>
+      </>
+    ),
+  },
   { key: 'service', scenes: [5], anchor: 'service', tone: 'chip', content: 'FastAPI + gRPC in Docker' },
 ];
 

@@ -30,13 +30,16 @@ export function Term({ id, children }: TermProps) {
         id={popId}
         popover="auto"
         role="note"
-        className="m-auto max-w-sm rounded-2xl border border-[var(--line-strong)] bg-raise-2 p-4 text-left text-sm leading-relaxed text-fg shadow-2xl"
+        className="m-auto w-[min(calc(100vw-2rem),24rem)] rounded-2xl border border-[var(--line-strong)] bg-raise-2 p-4 text-left text-sm leading-relaxed text-fg shadow-2xl"
       >
         <span className="block font-mono text-xs uppercase tracking-[0.08em] text-accent">
           {entry.term}
         </span>
         <span className="mt-1.5 block text-fg">{entry.definition}</span>
-        <span className="mt-2.5 block font-mono text-xs text-fg-3">Press Esc or click outside to close</span>
+        <span className="mt-2.5 block font-mono text-xs text-fg-3">
+          <span className="hidden sm:inline">Press Esc or click outside to close</span>
+          <span className="sm:hidden">Tap outside to close</span>
+        </span>
       </span>
     </span>
   );

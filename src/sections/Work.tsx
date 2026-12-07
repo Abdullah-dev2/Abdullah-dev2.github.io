@@ -41,19 +41,19 @@ export function Work({ activeLayer, onChangeLayer, focusRequestCount, usedTerms 
   const moreVisible = matches(AI_PLATFORM_CARD.layers) || rest.some((c) => matches(c.layers));
 
   return (
-    <section id="work" aria-labelledby="work-heading" className="py-16 lg:py-24">
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
+    <section id="work" aria-labelledby="work-heading" className="py-12 sm:py-16 lg:py-24">
+      <div className="mx-auto max-w-[1240px] px-4 sm:px-8">
         <div data-reveal>
           <p className="text-[13px] font-medium uppercase tracking-[0.14em] text-accent">Selected work</p>
           <h2
             id="work-heading"
             ref={headingRef}
             tabIndex={-1}
-            className="mt-3 font-display text-[clamp(2.25rem,4.6vw,4rem)] font-bold leading-[0.95] tracking-[-0.04em] text-fg outline-none"
+            className="mt-2.5 font-display text-[clamp(2rem,8vw,4rem)] font-bold leading-[0.96] tracking-[-0.04em] text-fg outline-none sm:mt-3 sm:text-[clamp(2.25rem,4.6vw,4rem)]"
           >
             Production systems and research
           </h2>
-          <p className="mt-3 max-w-[60ch] text-base text-fg-2 sm:text-lg">
+          <p className="mt-2.5 max-w-[60ch] text-[15px] text-fg-2 sm:mt-3 sm:text-lg">
             Each one starts with what it changed, then walks through architecture, evaluation and measured
             results.
           </p>

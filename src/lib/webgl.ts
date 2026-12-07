@@ -1,13 +1,14 @@
 /**
- * Context attributes for the particle canvas. Software-only WebGL is accepted
- * too: the particles show on every machine (and without WebGL at all, the
- * engine draws them with Canvas 2D; see fieldRenderer.ts).
+ * Context attributes for the particle canvas. `failIfMajorPerformanceCaveat`
+ * refuses software-only WebGL: without a real GPU the engine draws the same
+ * points with Canvas 2D instead (see fieldRenderer.ts), which is cheaper.
  */
 export const GL_ATTRS: WebGLContextAttributes = {
   alpha: true,
   antialias: false,
   premultipliedAlpha: true,
   powerPreference: 'low-power',
+  failIfMajorPerformanceCaveat: true,
 };
 
 /**

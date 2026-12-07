@@ -23,7 +23,7 @@
  *   the name into the network as the page scrolls
  */
 
-import { createRenderer, MAX_LAYERS, type FrameParams } from './fieldRenderer';
+import { createRenderer, MAX_LAYERS, pickBackend, type FrameParams } from './fieldRenderer';
 import {
   buildBars,
   buildClusters,
@@ -138,6 +138,17 @@ export function pickParticleCount(): number {
   return n;
 }
 
+/**
+ * Canvas 2D draws on the CPU, so it gets fewer points (drawn larger, see
+ * createRenderer): a slow machine without a GPU still keeps every frame short.
+ */
+function pickCpuParticleCount(): number {
+  const width = typeof window === 'undefined' ? 1440 : window.innerWidth;
+  if (width < 768) return 2600;
+  if (width < 1024) return 3200;
+  return 4000;
+}
+
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
@@ -171,7 +182,9 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const { canvas, reducedMotion, layers, tokens, layout, onFocus, onSelect, onAdvance, onIntro, onNameReady, onContextLost } =
     config;
   const labels = config.labels ?? [];
-  const count = config.count ?? pickParticleCount();
+  const backend = pickBackend(canvas);
+  const fullCount = config.count ?? pickParticleCount();
+  const count = backend.kind === '2d' ? Math.min(fullCount, pickCpuParticleCount()) : fullCount;
 
   const rand = mulberry32(20260512);
   const perm = makePermutation(count, mulberry32(4242));
@@ -229,7 +242,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
   const tmpA = new Float32Array(3);
   const tmpB = new Float32Array(3);
 
-  const renderer = createRenderer(canvas, meta, count);
+  const renderer = createRenderer(backend, canvas, meta, count, Math.sqrt(fullCount / count));
   renderer.setColors(netShape.col, netShape.col);
 
   const f = 1 / Math.tan(FOV / 2);
@@ -542,7 +555,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     }
   };
 
-  const renderFrame = (now: number, singleShot = false) => {
+  const renderFrame = (now: number, singleShot = false, draw = true) => {
     if (destroyed) return;
     const rawMs = last === 0 ? 16.67 : now - last;
     last = now;
@@ -932,12 +945,35 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     params.gain = gain;
     params.ping = still ? 0 : Math.min(1, pingLevel);
     params.anyFocus = anyFocus;
-    renderer.draw(params, dynData, activeCount);
+    if (draw) renderer.draw(params, dynData, activeCount);
   };
+
+  // Canvas 2D runs as a two-task pipeline so no single task holds the main
+  // thread for a whole frame: the animation frame draws the step computed
+  // last time, then a message task right after it runs the next step (physics
+  // and labels). Both land in the next frame, so labels stay in step.
+  const split = renderer.kind === '2d' && typeof MessageChannel !== 'undefined';
+  let stepped = false;
+  let stepAt = 0;
+  const channel = split ? new MessageChannel() : null;
+  if (channel) {
+    channel.port1.onmessage = () => {
+      if (destroyed) return;
+      renderFrame(stepAt, false, false);
+      stepped = true;
+    };
+  }
 
   const tick = (now: number) => {
     raf = 0;
-    renderFrame(now, false);
+    if (channel) {
+      if (stepped) renderer.draw(params, dynData, activeCount);
+      stepped = false;
+      stepAt = now;
+      channel.port2.postMessage(0);
+    } else {
+      renderFrame(now, false);
+    }
     if (!instant() && visible && pageVisible && !destroyed) {
       raf = requestAnimationFrame(tick);
     }
@@ -1208,6 +1244,7 @@ export function createLatentField(config: LatentFieldConfig): LatentField {
     destroy() {
       destroyed = true;
       if (raf) cancelAnimationFrame(raf);
+      channel?.port1.close();
       timers.forEach((id) => window.clearTimeout(id));
       ro?.disconnect();
       io?.disconnect();

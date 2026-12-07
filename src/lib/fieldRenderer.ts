@@ -4,10 +4,10 @@
  * renderer turns them into pixels.
  *
  * - WebGL: one draw call of additive point sprites (the default).
- * - Canvas 2D: the same maths on the CPU, for machines without WebGL (no GPU,
- *   a blocklisted driver, WebGL turned off). Points are splatted additively
- *   into a small float buffer (about half a CSS pixel per buffer pixel on
- *   desktop) and written with one putImageData; the browser scales the canvas
+ * - Canvas 2D: the same maths on the CPU, for machines without a usable GPU
+ *   (none, a blocklisted driver, WebGL turned off). Fewer, larger points are
+ *   splatted additively into a small float buffer (0.4 to 0.6 buffer px per
+ *   CSS px) and written with one putImageData; the browser scales the canvas
  *   up, which also softens the points. Same colours, sizes and glow, so the
  *   particles show on every machine.
  */
@@ -57,11 +57,37 @@ export interface FieldRenderer {
 /** Warm paper white, the site's foreground colour (the name's points). */
 const NAME_COL = [0.93, 0.9, 0.86] as const;
 
-/** WebGL when the browser gives a context, otherwise Canvas 2D. */
-export function createRenderer(canvas: HTMLCanvasElement, meta: Float32Array, count: number): FieldRenderer {
+/**
+ * WebGL on a real GPU, otherwise Canvas 2D. Software WebGL (SwiftShader,
+ * which Chrome hands out when there is no usable GPU) is turned down on
+ * purpose: it compiles shaders and rasterises every sprite on the CPU, on all
+ * cores, and costs far more than the 2D path. A refused context leaves the
+ * canvas free for the 2D context.
+ */
+export function pickBackend(canvas: HTMLCanvasElement): Backend {
   const gl = canvas.getContext('webgl', GL_ATTRS) as WebGLRenderingContext | null;
-  if (gl) return createGLRenderer(gl, canvas, meta, count);
-  return create2DRenderer(canvas, meta, count);
+  if (gl) return { kind: 'webgl', gl };
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas context');
+  return { kind: '2d', ctx };
+}
+
+export type Backend = { kind: 'webgl'; gl: WebGLRenderingContext } | { kind: '2d'; ctx: CanvasRenderingContext2D };
+
+/**
+ * @param sizeBoost 2D only: scales every point. The CPU path draws fewer
+ *   points than WebGL; points sqrt(webglCount / count) times larger keep the
+ *   same coverage and brightness.
+ */
+export function createRenderer(
+  backend: Backend,
+  canvas: HTMLCanvasElement,
+  meta: Float32Array,
+  count: number,
+  sizeBoost = 1
+): FieldRenderer {
+  if (backend.kind === 'webgl') return createGLRenderer(backend.gl, canvas, meta, count);
+  return create2DRenderer(backend.ctx, canvas, meta, count, sizeBoost);
 }
 
 const VERT = `
@@ -285,17 +311,26 @@ function createGLRenderer(
   };
 }
 
-/** Buffer pixels at most: about 0.55 buffer px per CSS px on a 1440×900 canvas. */
-const PIXEL_BUDGET = 440_000;
+/**
+ * Buffer resolution: at most 0.6 buffer px per CSS px and 200k buffer pixels
+ * (about 0.4 per CSS px on a 1440×900 canvas). The browser's upscaling turns
+ * each splat into a soft dot, like the sprite's falloff.
+ */
+const PIXEL_BUDGET = 200_000;
+const MAX_SCALE = 0.6;
 /** Area under the point sprite's falloff, per (point size)²: splats keep this energy. */
 const SPRITE_ENERGY = 0.2694;
 /** Below this size (buffer px) a point is one bilinear splat; above, a drawn disc. */
 const SPLAT_BELOW = 2.6;
 const LUT_SIZE = 64;
 
-function create2DRenderer(canvas: HTMLCanvasElement, meta: Float32Array, count: number): FieldRenderer {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas 2d unavailable');
+function create2DRenderer(
+  ctx: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  meta: Float32Array,
+  count: number,
+  sizeBoost: number
+): FieldRenderer {
 
   const ids = new Uint8Array(count);
   const node = new Float32Array(count);
@@ -335,7 +370,7 @@ function create2DRenderer(canvas: HTMLCanvasElement, meta: Float32Array, count: 
     },
     resize(cssW, cssH, d) {
       dpr = d;
-      bs = Math.min(1, Math.sqrt(PIXEL_BUDGET / Math.max(1, cssW * cssH)));
+      bs = Math.min(MAX_SCALE, Math.sqrt(PIXEL_BUDGET / Math.max(1, cssW * cssH)));
       const w = Math.max(1, Math.round(cssW * bs));
       const h = Math.max(1, Math.round(cssH * bs));
       if (w === W && h === H && image) return;
@@ -372,7 +407,7 @@ function create2DRenderer(canvas: HTMLCanvasElement, meta: Float32Array, count: 
       const halfH = H / 2;
       // Device px → buffer px; WebGL never draws a point under 1 device px.
       const toBuf = bs / dpr;
-      const sizeBase = p.pointPx * toBuf;
+      const sizeBase = p.pointPx * toBuf * sizeBoost;
       const minEnergy = toBuf * toBuf;
       const ping = p.ping;
       const W4 = W * 4;
